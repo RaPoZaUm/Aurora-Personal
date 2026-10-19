@@ -146,6 +146,7 @@ sealed partial class ConfigUi : INotifyPropertyChanged, IDisposable
         _profilesStack = new Control_ProfilesStack(httpListener, lightingStateManager);
         _profilesStack.FocusedAppChanged += ProfilesStackOnFocusedAppChanged;
         _profilesStack.SettingsSelected += ProfilesStackOnSettingsSelected;
+        _profilesStack.RestartDevices = () => _controlInterface.RestartDevices();
         
         ProfileStackGrid.Children.Add(_profilesStack);
     }

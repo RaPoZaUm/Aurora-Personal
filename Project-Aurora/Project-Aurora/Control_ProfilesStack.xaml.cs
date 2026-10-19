@@ -34,6 +34,9 @@ public partial class Control_ProfilesStack
     public event EventHandler<FocusedAppChangedEventArgs>? FocusedAppChanged;
     public event EventHandler? SettingsSelected;
 
+    /// <summary>Asks the window to restart the device connection; the task completes when done.</summary>
+    public Func<Task>? RestartDevices { get; set; }
+
     private readonly Task<AuroraHttpListener?> _httpListener;
     private readonly Task<LightingStateManager> _lightingStateManager;
 
@@ -185,11 +188,11 @@ public partial class Control_ProfilesStack
         EditCountText.Text = any ? $"{rows.Count} selected" : "Tick profiles to change them";
         HideButton.IsEnabled = UnhideButton.IsEnabled = TurnOffButton.IsEnabled = TurnOnButton.IsEnabled = any;
         DeleteButton.IsEnabled = custom > 0;
-        DeleteButton.Content = custom switch
+        DeleteButton.ToolTip = custom switch
         {
-            0 => "Delete (your own profiles only)",
-            1 => "Delete 1 profile you added",
-            _ => $"Delete {custom} profiles you added",
+            0 => "Delete (only profiles you added yourself; built-in ones can be hidden)",
+            1 => "Delete the 1 profile you added",
+            _ => $"Delete the {custom} profiles you added",
         };
     }
 
@@ -531,6 +534,28 @@ public partial class Control_ProfilesStack
         await lightingStateManager.ApplicationManager.RegisterEvent(genAppPm);
         await ConfigManager.SaveAsync(Global.Configuration);
         await GenerateProfileStack(filename);
+    }
+
+    private async void RestartDevices_MouseDown(object? sender, MouseButtonEventArgs e)
+    {
+        if (RestartDevices == null || !RestartDevicesButton.IsEnabled) return;
+        RestartDevicesButton.IsEnabled = false;
+        RestartDevicesButton.Opacity = 0.4;
+        RestartDevicesButton.ToolTip = "Restarting devices…";
+        try
+        {
+            await RestartDevices();
+        }
+        catch (Exception exc)
+        {
+            Global.logger.Error(exc, "Restarting devices from the sidebar failed");
+        }
+        finally
+        {
+            RestartDevicesButton.IsEnabled = true;
+            RestartDevicesButton.Opacity = 1;
+            RestartDevicesButton.ToolTip = "Restart devices: reconnect the keyboard if its lighting stopped";
+        }
     }
 
     private void HiddenProfile_MouseDown(object? sender, EventArgs e)

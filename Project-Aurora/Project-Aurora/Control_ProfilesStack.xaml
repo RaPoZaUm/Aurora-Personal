@@ -21,6 +21,16 @@
             <Setter Property="Visibility" Value="Collapsed" />
             <Setter Property="ToolTip" Value="Tick every profile in this section (click again to untick)" />
         </Style>
+        <!-- Square icon buttons for the edit bar (Windows icon font, Win 11 first, Win 10 fallback) -->
+        <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+        </Style>
         <Style x:Key="FooterButton" TargetType="Border">
             <Setter Property="Width" Value="34" />
             <Setter Property="Height" Value="34" />
@@ -119,16 +129,21 @@
             <StackPanel>
                 <TextBlock x:Name="EditCountText" Text="Tick profiles to change them" Foreground="#CCFFFFFF"
                            TextWrapping="Wrap" Margin="2,0,0,6" />
-                <UniformGrid Columns="2">
-                    <Button x:Name="HideButton" Content="Hide" Height="28" Margin="2" Click="EditHide_OnClick"
-                            ToolTip="Hide from this list. The lighting still works when the game runs." />
-                    <Button x:Name="UnhideButton" Content="Unhide" Height="28" Margin="2" Click="EditUnhide_OnClick" />
-                    <Button x:Name="TurnOffButton" Content="Turn off" Height="28" Margin="2" Click="EditTurnOff_OnClick"
-                            ToolTip="Stop these profiles (and their global layers) from lighting the keyboard" />
-                    <Button x:Name="TurnOnButton" Content="Turn on" Height="28" Margin="2" Click="EditTurnOn_OnClick" />
-                </UniformGrid>
-                <Button x:Name="DeleteButton" Content="Delete" Height="28" Margin="2,4,2,2" Click="EditDelete_OnClick"
-                        ToolTip="Only profiles you added yourself can be deleted. Built-in ones can be hidden." />
+                <!-- Hide, Unhide | Turn off, Turn on | Delete -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Button x:Name="HideButton" Style="{StaticResource IconButton}" Content="&#xED1A;" Click="EditHide_OnClick"
+                            ToolTip="Hide from this list (the lighting still works when the game runs)" />
+                    <Button x:Name="UnhideButton" Style="{StaticResource IconButton}" Content="&#xE890;" Click="EditUnhide_OnClick"
+                            ToolTip="Unhide" />
+                    <Border Width="1" Margin="4,6" Background="#33FFFFFF" />
+                    <Button x:Name="TurnOffButton" Style="{StaticResource IconButton}" Content="&#xE769;" Click="EditTurnOff_OnClick"
+                            ToolTip="Turn off: stop these profiles (and their global layers) from lighting the keyboard" />
+                    <Button x:Name="TurnOnButton" Style="{StaticResource IconButton}" Content="&#xE768;" Click="EditTurnOn_OnClick"
+                            ToolTip="Turn on" />
+                    <Border Width="1" Margin="4,6" Background="#33FFFFFF" />
+                    <Button x:Name="DeleteButton" Style="{StaticResource IconButton}" Content="&#xE74D;" Click="EditDelete_OnClick"
+                            ToolTip="Delete (only profiles you added yourself; built-in ones can be hidden)" />
+                </StackPanel>
             </StackPanel>
         </Border>
 
@@ -137,6 +152,11 @@
                 <Border Style="{StaticResource FooterButton}" MouseLeftButtonDown="HiddenProfile_MouseDown"
                         ToolTip="Show or hide hidden profiles">
                     <Image Name="ProfileHidden" Source="Resources/Not Visible.png" Width="22" Height="22" />
+                </Border>
+                <Border x:Name="RestartDevicesButton" Style="{StaticResource FooterButton}" MouseLeftButtonDown="RestartDevices_MouseDown"
+                        ToolTip="Restart devices: reconnect the keyboard if its lighting stopped">
+                    <TextBlock x:Name="RestartDevicesGlyph" Text="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17"
+                               Foreground="#DDFFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <Border Style="{StaticResource FooterButton}" MouseLeftButtonDown="AddProfile_MouseDown"
                         ToolTip="Add a profile for any program">

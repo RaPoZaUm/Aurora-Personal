@@ -216,6 +216,9 @@ public class Configuration : INotifyPropertyChanged, IAuroraConfig
     /// <summary>Last official release already announced, so each one is only announced once.</summary>
     public string? UpstreamNotifiedTag { get; set; }
 
+    /// <summary>Restart the device connection a few seconds after unlocking Windows.</summary>
+    public bool RestartDevicesAfterUnlock { get; set; } = true;
+
     /// <summary>Sidebar shows icons only.</summary>
     public bool ProfileSidebarCompact { get; set; }
 
