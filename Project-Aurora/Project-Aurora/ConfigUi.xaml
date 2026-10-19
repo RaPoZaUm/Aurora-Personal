@@ -37,10 +37,17 @@
 
         <Grid x:Name="gridManagers" Margin="5,5,0,5" HorizontalAlignment="Left" Width="270" DockPanel.Dock="Left">
             <StackPanel x:Name="stackPanelManagers">
-                <Border x:Name="brdOverview" Background="#A5000000" CornerRadius="8" VerticalAlignment="Top" Height="25" Cursor="Hand" PreviewMouseDown="brdOverview_PreviewMouseDown">
-                    <Border x:Name="brdOverviewHeader" Background="#54A8A8A8" CornerRadius="8">
-                        <TextBlock TextWrapping="Wrap" Text="Overview" VerticalAlignment="Top" Margin="10,3,10,0"/>
-                    </Border>
+                <!-- Overview: header plus a short summary of the selected profile -->
+                <Border x:Name="brdOverview" Background="#A5000000" CornerRadius="8" VerticalAlignment="Top" Height="25" ClipToBounds="True">
+                    <DockPanel>
+                        <Border x:Name="brdOverviewHeader" DockPanel.Dock="Top" Height="25" Background="#54A8A8A8" CornerRadius="8"
+                                Cursor="Hand" PreviewMouseDown="brdOverview_PreviewMouseDown">
+                            <TextBlock TextWrapping="Wrap" Text="Overview" VerticalAlignment="Top" Margin="10,3,10,0"/>
+                        </Border>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="OverviewSummary" Margin="12,10,12,10" />
+                        </ScrollViewer>
+                    </DockPanel>
                 </Border>
                 <controls:Control_ProfileManager x:Name="ctrlProfileManager" FocusedApplication="{Binding FocusedApplication}"
                                                  Height="25" Margin="0,3,0,0" Background="#00000000" PreviewMouseDown="ctrlProfileManager_PreviewMouseDown" />
