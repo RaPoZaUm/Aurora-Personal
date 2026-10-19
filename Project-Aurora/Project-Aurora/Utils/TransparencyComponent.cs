@@ -130,8 +130,8 @@ public sealed class TransparencyComponent : IDisposable
         else
         {
             _window.TintColor = Color.FromArgb(32, 128, 128, 128);
-            _window.FallbackColor = Color.FromArgb(255, 0, 0, 0);
-            _window.Background = Brushes.Black;
+            _window.FallbackColor = Color.FromArgb(255, 0x20, 0x20, 0x20);
+            _window.Background = new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x20));
         }
     }
 
@@ -154,14 +154,18 @@ public sealed class TransparencyComponent : IDisposable
 
         WindowsSystemDispatcherQueueHelper.EnsureWindowsSystemDispatcherQueueController();
 
+        // Aurora Personal: the window picks up a faint tint of the keyboard's colours.
+        // Kept subtle so panels stay readable (it used to be up to 25% over Mica, and a solid colour without it).
         SolidColorBrush brush;
         if (Global.Configuration.AllowTransparency && UseMica)
         {
-            brush = new SolidColorBrush(Color.FromArgb((byte)(_color.A * 64 / 255), _color.R, _color.G, _color.B));
+            brush = new SolidColorBrush(Color.FromArgb((byte)(_color.A * 36 / 255), _color.R, _color.G, _color.B));
         }
         else
         {
-            brush = new SolidColorBrush(Color.FromArgb(255, _color.R, _color.G, _color.B));
+            const double tint = 0.12;
+            byte Mix(byte channel) => (byte)(0x20 + (channel - 0x20) * tint * _color.A / 255);
+            brush = new SolidColorBrush(Color.FromArgb(255, Mix(_color.R), Mix(_color.G), Mix(_color.B)));
         }
 
         brush.Freeze();

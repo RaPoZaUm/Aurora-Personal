@@ -19,3 +19,9 @@ Interface work happens on the `ui-refresh` branch. Its builds are numbered 385.x
 - **Step 2b, sidebar editing:** Desktop is always first. The Edit button ticks several profiles at once to Hide, Unhide, Turn off, Turn on, or Delete (delete only applies to profiles you added yourself), with Select all per section. Right-click → Rename… sets the sidebar name (profiles you add default to the program name instead of "Generic Application"); Change icon… takes an image or a game's .exe. New profiles you add go straight into Pinned.
 - **Step 3, layers:** the layers column is wider (270 px). Each layer shows its full name with its type underneath, a swatch of its main colour, and fades when turned off. Lighting-profile names are no longer cut at 24 characters. The layer editor has a cleaner name/type row and three labelled tabs (Effect, Opacity & excluded keys, Conditions) instead of two unlabelled icon buttons that opened blurred overlays.
 
+## Windows 11 look (ui-theme branch)
+
+Built on top of `ui-refresh` as 386.x preview pre-releases.
+
+- **Step 4a, groundwork:** the control palette (`Themes/MetroDark/Theme.Colors.xaml`) is retuned to Windows 11 dark greys with the Windows-blue accent and brighter text; buttons, combo boxes and text boxes have 4 px rounded corners. Panels use shared colours from `Themes/Fluent/Fluent.Tokens.xaml` (cards with a thin outline, softer header strips, Segoe UI Variable font) instead of hard-coded blacks. The dark-red window base is gone, and the keyboard-colour tint behind the window is much fainter.
+

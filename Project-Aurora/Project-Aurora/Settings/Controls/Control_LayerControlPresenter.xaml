@@ -35,7 +35,7 @@
     </UserControl.Resources>
 
     <Grid>
-        <Border Background="#A5000000" CornerRadius="8" />
+        <Border Background="{StaticResource CardBackgroundBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" />
         <Grid Margin="10,8,10,10">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />

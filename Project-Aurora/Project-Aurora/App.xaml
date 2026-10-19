@@ -20,6 +20,8 @@
             </ResourceDictionary>
             <SolidColorBrush x:Key="OverridesTypeFallbackColor" Color="#88DBDBDB" />
             <ResourceDictionary.MergedDictionaries>
+                <!--  Aurora Personal: shared panel colours and fonts  -->
+                <ResourceDictionary Source="Themes/Fluent/Fluent.Tokens.xaml" />
                 <!--  FluentWPF Controls  -->
                 <ResourceDictionary Source="pack://application:,,,/FluentWPF;component/Styles/Controls.xaml" />
                 <ResourceDictionary Source="Themes/MetroDark/MetroDark.MSControls.Core.Implicit.xaml"/>

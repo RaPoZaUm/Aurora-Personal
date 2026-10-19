@@ -19,8 +19,8 @@
     </UserControl.Resources>
     
     <Grid>
-        <Border Background="#A5000000" CornerRadius="8" />
-        <Border Background="#54A8A8A8" CornerRadius="8" VerticalAlignment="Top" Height="25">
+        <Border Background="{StaticResource CardBackgroundBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" />
+        <Border Background="{StaticResource CardHeaderBrush}" CornerRadius="8,8,0,0" VerticalAlignment="Top" Height="25">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />

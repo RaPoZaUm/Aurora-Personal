@@ -36,7 +36,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid x:Name="RootGrid" Width="230" Background="#3F000000">
+    <Grid x:Name="RootGrid" Width="230" Background="{StaticResource SidebarBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
