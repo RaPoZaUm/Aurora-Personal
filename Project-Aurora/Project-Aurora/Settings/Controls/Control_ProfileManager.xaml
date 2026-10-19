@@ -56,11 +56,11 @@
         <DockPanel Margin="0,89,0,19">
             <ListBox x:Name="lstProfiles" Margin="0,0,0,0" SelectionMode="Single"  DockPanel.Dock="Bottom"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly"
-                     SelectionChanged="lstProfiles_SelectionChanged">
+                     SelectionChanged="lstProfiles_SelectionChanged" HorizontalContentAlignment="Stretch">
                 <ListBox.ItemTemplate>
                     <HierarchicalDataTemplate>
-                        <DockPanel HorizontalAlignment="Stretch" Width="192">
-                            <TextBlock Text="{Binding Path=ProfileName, Converter={StaticResource ResourceKey=TextCharacterLimitConv}}"/>
+                        <DockPanel HorizontalAlignment="Stretch" ToolTip="{Binding Path=ProfileName}">
+                            <TextBlock Text="{Binding Path=ProfileName}" TextTrimming="CharacterEllipsis"/>
                             
                         </DockPanel>
                     </HierarchicalDataTemplate>

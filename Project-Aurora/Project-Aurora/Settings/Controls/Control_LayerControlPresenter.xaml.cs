@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using AuroraRgb.EffectsEngine;
 using AuroraRgb.Settings.Layers;
 
@@ -44,12 +43,7 @@ public partial class Control_LayerControlPresenter
         SldrOpacity.Value = (Layer.Handler._Opacity ?? 1d) * 100.0;
         LblOpacityText.Text = $"{(int)SldrOpacity.Value} %";
 
-        GrdLayerConfigs.Visibility = Visibility.Hidden;
-        OverridesEditor.Visibility = Visibility.Hidden;
-        BtnConfig.Visibility = Visibility.Visible;
-        BtnOverrides.Visibility = Visibility.Visible;
-        GrdLayerControl.IsHitTestVisible = true;
-        GrdLayerControl.Effect = null;
+        ShowSection();
         _isSettingNewLayer = false;
 
         OverridesEditor.Layer = layer;
@@ -102,15 +96,16 @@ public partial class Control_LayerControlPresenter
         }
     }
 
-    private void btnConfig_Click(object? sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded || _isSettingNewLayer || sender is not Button) return;
+    private void SectionTab_Checked(object? sender, RoutedEventArgs e) => ShowSection();
 
-        var v = GrdLayerConfigs.IsVisible;
-        GrdLayerConfigs.Visibility = v ? Visibility.Hidden : Visibility.Visible;
-        GrdLayerControl.IsHitTestVisible = v;
-        GrdLayerControl.Effect = v ? null : new BlurEffect();
-        BtnOverrides.Visibility = v ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>Shows the content for the selected tab (the tab stays put when you switch layers).</summary>
+    private void ShowSection()
+    {
+        if (CtrlLayerTypeConfig == null || GrdLayerConfigs == null || OverridesEditor == null ||
+            TabEffect == null || TabOpacity == null || TabConditions == null) return;
+        CtrlLayerTypeConfig.Visibility = TabEffect.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        GrdLayerConfigs.Visibility = TabOpacity.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        OverridesEditor.Visibility = TabConditions.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void chk_ExcludeMask_Checked(object? sender, RoutedEventArgs e)
@@ -133,13 +128,4 @@ public partial class Control_LayerControlPresenter
         LblOpacityText.Text = $"{(int)e.NewValue} %";
     }
 
-    private void btnOverrides_Click(object? sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded || _isSettingNewLayer) return;
-
-        var v = OverridesEditor.IsVisible;
-        OverridesEditor.Visibility = v ? Visibility.Hidden : Visibility.Visible;
-        GrdLayerControl.IsHitTestVisible = v;
-        BtnConfig.Visibility = v ? Visibility.Visible : Visibility.Collapsed;
-    }
 }

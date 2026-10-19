@@ -6,41 +6,107 @@
              xmlns:controls="clr-namespace:AuroraRgb.Controls"
              xmlns:overrides="clr-namespace:AuroraRgb.Settings.Overrides"
              x:Class="AuroraRgb.Settings.Controls.Control_LayerControlPresenter"
-             mc:Ignorable="d" d:DesignWidth="602" d:DesignHeight="201.525">
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="320">
+    <UserControl.Resources>
+        <!-- Segmented tabs: Effect / Opacity & exclusions / Conditions -->
+        <Style x:Key="SectionTab" TargetType="RadioButton">
+            <Setter Property="GroupName" Value="LayerSection" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="#CCFFFFFF" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" CornerRadius="6" Padding="12,5" Margin="0,0,4,0" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#22FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#40FFFFFF" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
     <Grid>
         <Border Background="#A5000000" CornerRadius="8" />
-        <StackPanel x:Name="GrdLayerControl">
-            <StackPanel Orientation="Horizontal" Margin="5 5 5 5">
-                <TextBlock HorizontalAlignment="Left" TextWrapping="Wrap" Text="Layer name:" VerticalAlignment="Center" Margin="5,0,5,0"/>
-                <TextBox HorizontalAlignment="Left" Height="23" VerticalAlignment="Center" Margin="5,0,5,0" TextWrapping="Wrap" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="200"/>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="5 5 5 5">
-                <TextBlock HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,0,5,0" TextWrapping="Wrap" Text="Layer type:"/>
-                <ComboBox x:Name="CmbLayerType" DisplayMemberPath="Name" SelectedValuePath="Type" VerticalAlignment="Center" Margin="5,0,5,0" Width="206" SelectionChanged="cmbLayerType_SelectionChanged"/>
-                <controls:Control_DeviceHint x:Name="PowerTooltip" Text="🍃" Visibility="Visible" CircleBackground="Green"/>
-                <controls:Control_DeviceHint x:Name="HighUsageTooltip" Text="🗲" Visibility="Visible" CircleBackground="Crimson" HintTooltip="This layer uses too much resources. Not recommended with games"/>
-                <Button Content="Reset Layer" VerticalAlignment="Center" Margin="5,0,5,0" Width="75" Click="btnReset_Click"/>
-            </StackPanel>
-        </StackPanel>
-        <UserControl x:Name="CtrlLayerTypeConfig" Margin="10,64,10,10"/>
+        <Grid Margin="10,8,10,10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <Grid x:Name="GrdLayerConfigs" Margin="4" HorizontalAlignment="Right" Width="484" Height="188" VerticalAlignment="Top" Background="#FF323232" Visibility="Collapsed">
-            <CheckBox x:Name="ChkExcludeMask" Content="Enable Key/Region exclusion" HorizontalAlignment="Left" Margin="213,10,0,0" VerticalAlignment="Top"
-                      Checked="chk_ExcludeMask_Checked" Unchecked="chk_ExcludeMask_Checked" IsChecked="{Binding IsEnabled, ElementName=KeyseqExcludeMask, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-            <controls:KeySequence x:Name="KeyseqExcludeMask" HorizontalAlignment="Left" Margin="213,30,0,10" RecordingTag="ExclusionMask" Title="Excluded Keys/Region" SequenceUpdated="keyseq_ExcludeMask_SequenceUpdated"/>
-            <TextBlock HorizontalAlignment="Left" Margin="10,30,0,0" TextWrapping="Wrap" Text="Opacity: " VerticalAlignment="Top"/>
-            <Slider x:Name="SldrOpacity" HorizontalAlignment="Left" Margin="61,30,0,0" VerticalAlignment="Top" Width="100"
-                    Minimum="0" SmallChange="1" SelectionStart="6" IsSnapToTickEnabled="True" TickFrequency="1" Maximum="100" Value="100" ValueChanged="sldr_Opacity_ValueChanged" />
-            <TextBlock x:Name="LblOpacityText" HorizontalAlignment="Left" Margin="166,30,0,0" TextWrapping="Wrap" Text="100 %" VerticalAlignment="Top"/>
+            <!-- Name and type -->
+            <Grid x:Name="GrdLayerControl" Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" MaxWidth="320" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Name" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#99FFFFFF" />
+                <TextBox Grid.Column="1" Height="26" VerticalContentAlignment="Center"
+                         Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Grid.Column="2" Text="Type" VerticalAlignment="Center" Margin="16,0,8,0" Foreground="#99FFFFFF" />
+                <ComboBox Grid.Column="3" x:Name="CmbLayerType" DisplayMemberPath="Name" SelectedValuePath="Type"
+                          VerticalAlignment="Center" Width="200" SelectionChanged="cmbLayerType_SelectionChanged"
+                          ToolTip="Changing the type starts this layer over with that type's defaults" />
+                <controls:Control_DeviceHint Grid.Column="4" x:Name="PowerTooltip" Text="🍃" Visibility="Visible" CircleBackground="Green" Margin="6,0,0,0"/>
+                <controls:Control_DeviceHint Grid.Column="5" x:Name="HighUsageTooltip" Text="🗲" Visibility="Visible" CircleBackground="Crimson"
+                                             HintTooltip="This layer uses a lot of resources. Not recommended while gaming"/>
+                <Button Grid.Column="6" Content="Reset" VerticalAlignment="Center" Margin="8,0,0,0" Padding="10,3" Click="btnReset_Click"
+                        ToolTip="Put this layer back to its type's default settings" />
+            </Grid>
+
+            <!-- Section tabs -->
+            <Border Grid.Row="1" Margin="0,10,0,8" Padding="0,0,0,6" BorderBrush="#22FFFFFF" BorderThickness="0,0,0,1">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="TabEffect" Style="{StaticResource SectionTab}" Content="Effect" IsChecked="True"
+                                 Checked="SectionTab_Checked" ToolTip="What this layer draws" />
+                    <RadioButton x:Name="TabOpacity" Style="{StaticResource SectionTab}" Content="Opacity &amp; excluded keys"
+                                 Checked="SectionTab_Checked" ToolTip="How see-through the layer is, and keys it should skip" />
+                    <RadioButton x:Name="TabConditions" Style="{StaticResource SectionTab}" Content="Conditions"
+                                 Checked="SectionTab_Checked" ToolTip="Change this layer's settings based on game or system state (overrides)" />
+                </StackPanel>
+            </Border>
+
+            <!-- Section content -->
+            <Grid Grid.Row="2">
+                <UserControl x:Name="CtrlLayerTypeConfig" />
+
+                <ScrollViewer x:Name="GrdLayerConfigs" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="2,4,2,4">
+                        <TextBlock Text="Opacity" FontWeight="SemiBold" />
+                        <TextBlock Text="How visible this layer is over the layers below it." Foreground="#99FFFFFF" FontSize="11" Margin="0,2,0,6" />
+                        <StackPanel Orientation="Horizontal">
+                            <Slider x:Name="SldrOpacity" Width="260" VerticalAlignment="Center"
+                                    Minimum="0" SmallChange="1" IsSnapToTickEnabled="True" TickFrequency="1" Maximum="100" Value="100"
+                                    ValueChanged="sldr_Opacity_ValueChanged" />
+                            <TextBlock x:Name="LblOpacityText" Text="100 %" VerticalAlignment="Center" Margin="10,0,0,0" MinWidth="40" />
+                        </StackPanel>
+
+                        <TextBlock Text="Excluded keys" FontWeight="SemiBold" Margin="0,18,0,0" />
+                        <TextBlock Text="Keys or a region this layer should leave alone." Foreground="#99FFFFFF" FontSize="11" Margin="0,2,0,6" />
+                        <CheckBox x:Name="ChkExcludeMask" Content="Skip some keys"
+                                  Checked="chk_ExcludeMask_Checked" Unchecked="chk_ExcludeMask_Checked"
+                                  IsChecked="{Binding IsEnabled, ElementName=KeyseqExcludeMask, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <controls:KeySequence x:Name="KeyseqExcludeMask" HorizontalAlignment="Left" Margin="0,6,0,0" Height="150"
+                                              RecordingTag="ExclusionMask" Title="Excluded keys / region" SequenceUpdated="keyseq_ExcludeMask_SequenceUpdated"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <overrides:Control_OverridesEditor x:Name="OverridesEditor" Visibility="Collapsed" />
+            </Grid>
         </Grid>
-
-        <overrides:Control_OverridesEditor x:Name="OverridesEditor" Background="#FF323232" Visibility="Collapsed" />
-
-        <Button x:Name="BtnConfig" HorizontalAlignment="Right" Margin="0,9,10,0" VerticalAlignment="Top" Click="btnConfig_Click" ToolTip="Toggles the visibility of additional layer configurations">
-            <Image Source="/AuroraRgb;component/Resources/LayerConfig_icon.png" Width="23" Height="23" Margin="2"/>
-        </Button>
-        <Button x:Name="BtnOverrides" HorizontalAlignment="Right" Margin="0,9,47,0" VerticalAlignment="Top" Click="btnOverrides_Click" ToolTip="Show layer conditional override settings">
-            <Image Source="/AuroraRgb;component/Resources/LayerConditions_icon.png" Width="23" Height="23" Margin="2"/>
-        </Button>
     </Grid>
 </UserControl>
