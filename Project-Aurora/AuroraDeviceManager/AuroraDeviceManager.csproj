@@ -1,0 +1,86 @@
+﻿<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="TargetFramework">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+        <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+        <OutputType>WinExe</OutputType>
+        <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+        <EnableWindowsTargeting>true</EnableWindowsTargeting>
+
+        <ReadyToRun>true</ReadyToRun>
+        <ReadyToRunComposite>true</ReadyToRunComposite>
+        <UseRidGraph>true</UseRidGraph>
+        <SelfContained>true</SelfContained>
+        <PublishTrimmed>false</PublishTrimmed>
+
+        <LangVersion>latest</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <OutputPath>$(SolutionDir)..\Build\$(Configuration)\win10-x64\AuroraDeviceManager</OutputPath>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+        <WarningsAsErrors>CA2244</WarningsAsErrors>
+
+        <Configurations>Release;Debug</Configurations>
+        <Platforms>x64</Platforms>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
+        <DefineConstants>DEBUG;TRACE</DefineConstants>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">
+        <Optimize>true</Optimize>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\AuroraCommon\AuroraCommon.csproj"/>
+        <ProjectReference Include="..\DeviceManagerSourceGenerator\DeviceManagerSourceGenerator\DeviceManagerSourceGenerator.csproj"
+                          OutputItemType="Analyzer"
+                          ReferenceOutputAssembly="false"/>
+    </ItemGroup>
+
+    <ItemGroup>
+
+        <Reference Include="RGB.NET.Core, Version=3.0.1.2">
+            <HintPath>.\RGB.NET.Core.dll</HintPath>
+            <Private>true</Private>
+        </Reference>
+        
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="CS-Script" Version="4.6.2"/>
+        <PackageReference Include="JetBrains.Annotations" Version="2025.2.4" PrivateAssets="All" />
+        <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="4.3.0" PrivateAssets="All"/>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.0" PrivateAssets="All"/>
+        <PackageReference Include="Microsoft.Win32.SystemEvents" Version="10.0.3" />
+        <PackageReference Include="Nito.AsyncEx.Coordination" Version="5.1.2" />
+        <!--
+        wait published 3.1.2 with fixed DevicesUpdated event
+        <PackageReference Include="OpenRGB.NET" Version="3.1.1"/>
+        -->
+        <!--
+        Waiting for #338 and #339 on rgb.net
+        <PackageReference Include="RGB.NET.Core" Version="2.0.0-prerelease.83" />
+        <PackageReference Include="RGB.NET.Devices.OpenRGB" Version="2.0.0-prerelease.83" />
+        -->
+        <PackageReference Include="RGB.NET.Devices.Logitech" Version="3.2.0" />
+        <PackageReference Include="Serilog.Exceptions" Version="8.4.0" />
+        <PackageReference Include="System.Drawing.Primitives" Version="4.3.0"/>
+        <PackageReference Include="System.Management" Version="10.0.3" />
+
+        <PackageReference Include="Serilog.Aggregating.Filter" Version="1.1.0"/>
+        <PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
+        <PackageReference Include="Serilog.Sinks.Debug" Version="3.0.0" />
+        <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Content Include="x64\LogitechLedEnginesWrapper.dll">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
+    </ItemGroup>
+
+</Project>
