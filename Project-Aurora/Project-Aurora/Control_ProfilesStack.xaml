@@ -23,8 +23,14 @@
         </Style>
         <!-- Square icon buttons for the edit bar (Windows icon font, Win 11 first, Win 10 fallback) -->
         <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
-            <Setter Property="FontSize" Value="15" />
+            <!-- Icon font only on the glyph, so the tooltip keeps the normal font -->
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" />
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
             <Setter Property="Width" Value="36" />
             <Setter Property="Height" Value="32" />
             <Setter Property="Margin" Value="2" />
