@@ -50,6 +50,45 @@ public partial class Control_Settings
         RemapDevicesTab.Content = deviceMapping;
         PluginsTab.Content = plugins;
         AdvancedTab.Content = advancedSettings;
+
+        UpdateUpstreamStatus();
+        UpstreamWatch.Checked += UpstreamWatchOnChecked;
+        Unloaded += (_, _) => UpstreamWatch.Checked -= UpstreamWatchOnChecked;
+        Loaded += (_, _) =>
+        {
+            UpstreamWatch.Checked -= UpstreamWatchOnChecked;
+            UpstreamWatch.Checked += UpstreamWatchOnChecked;
+            UpdateUpstreamStatus();
+        };
+    }
+
+    private void UpstreamWatchOnChecked(object? sender, EventArgs e) => Dispatcher.Invoke(UpdateUpstreamStatus);
+
+    private void UpdateUpstreamStatus()
+    {
+        var baseText = $"This build is based on official Aurora v{UpstreamWatch.BaseVersion}. ";
+        if (UpstreamWatch.LatestTag == null)
+        {
+            UpstreamStatusText.Text = baseText + "Not checked yet this session.";
+            return;
+        }
+
+        var when = UpstreamWatch.LastChecked?.ToString("g") ?? "";
+        UpstreamStatusText.Text = UpstreamWatch.NewerAvailable
+            ? baseText + $"{UpstreamWatch.LatestTag} is out (checked {when}). Ask Claude to check what's worth merging into Aurora-Personal."
+            : baseText + $"That's still the latest (checked {when}).";
+    }
+
+    private async void UpstreamCheck_Click(object? sender, RoutedEventArgs e)
+    {
+        UpstreamStatusText.Text = "Checking…";
+        if (!await UpstreamWatch.CheckNow(notify: false))
+            UpstreamStatusText.Text = "Couldn't reach GitHub. Try again later.";
+    }
+
+    private void UpstreamOpen_Click(object? sender, RoutedEventArgs e)
+    {
+        Process.Start("explorer", UpstreamWatch.ReleasesPage);
     }
 
     private void Hyperlink_RequestNavigate(object? sender, RequestNavigateEventArgs e)

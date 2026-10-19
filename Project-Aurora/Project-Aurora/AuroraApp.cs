@@ -112,6 +112,11 @@ public sealed class AuroraApp : IDisposable
         var lsm = await LightingStateManagerModule.LightningStateManager;
         lsm.ApplicationManager.InitializeApps();
 
+        // Personal build: tell me when official Aurora has a newer release to review and merge.
+        UpstreamWatch.NewReleaseFound += (_, tag) => Application.Current.Dispatcher.Invoke(() =>
+            ControlInterface.ShowInfoNotification("New official Aurora release", UpstreamWatch.NotificationText(tag)));
+        UpstreamWatch.Start();
+
         //Debug Windows on Startup
         if (Global.Configuration.BitmapWindowOnStartUp)
             Window_BitmapView.Open();
@@ -121,6 +126,7 @@ public sealed class AuroraApp : IDisposable
 
     public Task Shutdown()
     {
+        UpstreamWatch.Stop();
         var tasks = _modules.Select(async m =>
         {
             try

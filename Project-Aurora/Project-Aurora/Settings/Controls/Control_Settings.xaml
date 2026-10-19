@@ -50,6 +50,21 @@
                 </TextBlock>
                 <Label x:Name="lblVersion" Content="VERSION PLACEHOLDER" HorizontalAlignment="Left" Margin="198,12,0,0" VerticalAlignment="Top"/>
                 <Image HorizontalAlignment="Left" Margin="10,10,0,0" VerticalAlignment="Top" Source="/AuroraRgb;component/Resources/aurora_logo.png" Width="128"/>
+
+                <!-- Personal build: official releases are reviewed and merged by hand, not installed -->
+                <Border VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="10" Padding="12"
+                        Background="#33000000" CornerRadius="8" MaxWidth="560">
+                    <StackPanel>
+                        <TextBlock Text="Official Aurora releases" FontWeight="SemiBold" />
+                        <TextBlock x:Name="UpstreamStatusText" TextWrapping="Wrap" Margin="0,4,0,8" Foreground="#CCFFFFFF" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Check now" Padding="10,3" Click="UpstreamCheck_Click" />
+                            <Button Content="Open release notes" Padding="10,3" Margin="8,0,0,0" Click="UpstreamOpen_Click" />
+                        </StackPanel>
+                        <CheckBox Margin="0,8,0,0" IsChecked="{Binding CheckUpstreamReleases}"
+                                  Content="Check once a day and tell me when there's a new official release" />
+                    </StackPanel>
+                </Border>
             </Grid>
         </TabItem>
         <TabItem Header="Troubleshooting">

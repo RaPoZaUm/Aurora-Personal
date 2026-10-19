@@ -5,7 +5,7 @@ A trimmed copy of [Aurora RGB](https://github.com/Aurora-RGB/Aurora) (MIT licens
 ## What changed from upstream
 
 - **Devices:** only `Logitech (RGB.NET)` remains. All other device modules (Corsair, OpenRGB, Razer, SteelSeries, Asus, MSI, Wooting, CoolerMaster, Roccat, Yeelight, Dualshock 4, HP Omen, LightFX, Creative, Drevo, Ducky, Clevo, Uniwill, Bloody, AtmoOrb, UnifiedHID, Vulcan and the legacy Logitech SDK device) were removed, along with their NuGet packages and vendor DLLs. Custom device scripts and plugins still load if added later.
-- **Updates:** the auto-updater never runs, so an official release can't overwrite this build. Update by pulling upstream changes into this repo instead.
+- **Updates:** the auto-updater never runs, so an official release can't overwrite this build. Instead, Aurora checks GitHub once a day and shows a notification (once per version) when official Aurora has a release newer than this fork's base (`UpstreamWatch.BaseVersion`, currently 384), as a cue to review and merge it by hand. Settings → About shows the status, with a Check now button and an on/off option. Bump `BaseVersion` after merging.
 - **Fix: keyboard after unlocking.** Upstream shut the Logitech keyboard down on lock but then skipped reconnecting on unlock, because it checked "is it connected?" right after disconnecting it. The unlock handler now reconnects it about 4 seconds after unlocking.
 - **Kept as-is:** every game/app profile, hardware sensors, audio visualizer, media info, Razer Chroma and iCUE game-lighting emulation, Logitech Lightsync.
 - **Build:** `.github/workflows/personal-build.yml` builds on GitHub's Windows machines and publishes the installer under Releases.

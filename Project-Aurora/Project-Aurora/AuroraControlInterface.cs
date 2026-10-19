@@ -30,6 +30,11 @@ public sealed class AuroraControlInterface(Task<IpcListener?> listener)
         TrayIcon?.ShowBalloonTip("Aurora", message, BalloonIcon.Error);
     }
 
+    public void ShowInfoNotification(string title, string message)
+    {
+        TrayIcon?.ShowBalloonTip(title, message, BalloonIcon.Info);
+    }
+
     private void OnAuroraCommandReceived(object? sender, string e)
     {
         switch (e)

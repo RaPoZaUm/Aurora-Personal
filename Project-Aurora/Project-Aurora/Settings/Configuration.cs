@@ -210,6 +210,12 @@ public class Configuration : INotifyPropertyChanged, IAuroraConfig
     /// <summary>Names you gave profiles in the sidebar (profile ID to name).</summary>
     public Dictionary<string, string> ProfileDisplayNames { get; set; } = new();
 
+    /// <summary>Check once a day whether official Aurora has a newer release than this fork's base.</summary>
+    public bool CheckUpstreamReleases { get; set; } = true;
+
+    /// <summary>Last official release already announced, so each one is only announced once.</summary>
+    public string? UpstreamNotifiedTag { get; set; }
+
     /// <summary>Sidebar shows icons only.</summary>
     public bool ProfileSidebarCompact { get; set; }
 
