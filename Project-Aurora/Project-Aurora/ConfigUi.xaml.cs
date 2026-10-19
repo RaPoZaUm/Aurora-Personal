@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
@@ -500,25 +501,28 @@ sealed partial class ConfigUi : INotifyPropertyChanged, IDisposable
     private static readonly System.Windows.Media.SolidColorBrush ActiveHeaderBrush = new(MediaColor.FromArgb(0x80, 0x3A, 0x96, 0xDD));
     private System.Windows.Media.Brush? _overviewHeaderBrush;
 
-    private void UpdateManagerStackFocus(object? focusedElement, bool forced = false)
+    private static readonly TimeSpan SectionAnimationDuration = TimeSpan.FromMilliseconds(200);
+    private static readonly System.Windows.Media.Animation.IEasingFunction SectionEasing =
+        new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+
+    /// <summary>
+    /// Opens one section of the middle column (Overview, Profiles, Global Layers, Focused Layers) and folds the
+    /// others to their headers, animating the change unless <paramref name="animate"/> is false (window resize).
+    /// </summary>
+    private void UpdateManagerStackFocus(object? focusedElement, bool forced = false, bool animate = true)
     {
         if (focusedElement is not FrameworkElement element || (element.Equals(_selectedManager) && !forced)) return;
         _selectedManager = element;
         if(gridManagers.ActualHeight != 0)
             stackPanelManagers.Height = gridManagers.ActualHeight;
         var totalHeight = stackPanelManagers.Height;
+        var openHeight = Math.Max(25.0, totalHeight - 28.0 * (stackPanelManagers.Children.Count - 1));
 
-        // Overview has nothing to show in this column (its content is on the right), so every
-        // section folds down to its header; any other section takes the free space.
-        var overviewActive = element.Equals(brdOverview);
         foreach (FrameworkElement child in stackPanelManagers.Children)
         {
-            if (child.Equals(element) && !overviewActive)
-                child.Height = totalHeight - 28.0 * (stackPanelManagers.Children.Count - 1);
-            else
-                child.Height = 25.0;
+            var active = child.Equals(element);
+            SetSectionHeight(child, active ? openHeight : 25.0, animate);
 
-            var active = child.Equals(element) && !overviewActive;
             switch (child)
             {
                 case Control_ProfileManager profileManager: profileManager.SetHeaderActive(active); break;
@@ -526,9 +530,124 @@ sealed partial class ConfigUi : INotifyPropertyChanged, IDisposable
             }
         }
 
+        var overviewActive = element.Equals(brdOverview);
         _overviewHeaderBrush ??= brdOverviewHeader.Background;
         brdOverviewHeader.Background = overviewActive ? ActiveHeaderBrush : _overviewHeaderBrush;
+        if (overviewActive)
+            UpdateOverviewSummary();
         _selectedManager.RaiseEvent(new RoutedEventArgs(GotFocusEvent));
+    }
+
+    private static void SetSectionHeight(FrameworkElement section, double target, bool animate)
+    {
+        var from = section.ActualHeight;
+        // Stop any running animation, then set the real value; the animation below only plays on top of it.
+        section.BeginAnimation(HeightProperty, null);
+        section.Height = target;
+
+        if (!animate || from <= 0 || double.IsNaN(target) || Math.Abs(from - target) < 1)
+            return;
+
+        var animation = new System.Windows.Media.Animation.DoubleAnimation(from, target, SectionAnimationDuration)
+        {
+            EasingFunction = SectionEasing,
+            FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop,
+        };
+        section.BeginAnimation(HeightProperty, animation);
+    }
+
+    // ---------- Overview summary ----------
+
+    private async void UpdateOverviewSummary()
+    {
+        OverviewSummary.Children.Clear();
+        var app = FocusedApplication;
+        if (app == null) return;
+
+        var settings = app.Settings;
+        var profile = app.Profile;
+
+        AddSummaryTitle(ProfileDisplayNames.Get(app));
+
+        var status = settings == null ? "Unknown"
+            : settings.IsEnabled ? "On"
+            : settings.IsOverlayEnabled ? "Off (its global layers still run)"
+            : "Completely off";
+        if (settings?.Hidden == true) status += ", hidden from the list";
+        AddSummaryRow("Status", status);
+
+        try
+        {
+            var lightingStateManager = await _lightingStateManager;
+            var current = lightingStateManager.ApplicationManager.GetCurrentProfile();
+            AddSummaryRow("Lighting the keyboard now", current == app ? "Yes" : "No");
+        }
+        catch (Exception exc)
+        {
+            Global.logger.Debug(exc, "Could not read the current profile for the overview summary");
+        }
+
+        var processes = app.Config.ProcessNames ?? [];
+        AddSummaryRow("Runs when", app.Config.ID == "desktop"
+            ? "No other profile is active (default)"
+            : processes.Length == 0 ? "Its game is detected" : string.Join(", ", processes));
+
+        if (profile != null)
+        {
+            var profileCount = app.Profiles?.Count ?? 1;
+            AddSummaryRow("Lighting profile", profileCount > 1
+                ? $"{profile.ProfileName} (1 of {profileCount})"
+                : profile.ProfileName);
+
+            AddSummaryRow("Layers", LayerCountText(profile.Layers, "focused") + "\n" + LayerCountText(profile.OverlayLayers, "global"));
+        }
+
+        OverviewSummary.Children.Add(new TextBlock
+        {
+            Text = "Open Focused Layers to change what this profile shows on the keyboard.",
+            TextWrapping = TextWrapping.Wrap,
+            FontSize = 11,
+            Opacity = 0.6,
+            Margin = new Thickness(0, 14, 0, 0),
+        });
+    }
+
+    private static string LayerCountText(System.Collections.Generic.ICollection<Layer>? layers, string kind)
+    {
+        if (layers == null || layers.Count == 0) return $"No {kind} layers";
+        var on = layers.Count(l => l.Enabled);
+        var noun = layers.Count == 1 ? "layer" : "layers";
+        return on == layers.Count
+            ? $"{layers.Count} {kind} {noun}"
+            : $"{layers.Count} {kind} {noun} ({on} on)";
+    }
+
+    private void AddSummaryTitle(string text)
+    {
+        OverviewSummary.Children.Add(new TextBlock
+        {
+            Text = text,
+            FontSize = 16,
+            FontWeight = FontWeights.SemiBold,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Margin = new Thickness(0, 0, 0, 10),
+        });
+    }
+
+    private void AddSummaryRow(string label, string value)
+    {
+        OverviewSummary.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 11,
+            Opacity = 0.6,
+            Margin = new Thickness(0, 6, 0, 1),
+        });
+        OverviewSummary.Children.Add(new TextBlock
+        {
+            Text = value,
+            TextWrapping = TextWrapping.Wrap,
+        });
     }
 
     private void ctrlLayerManager_PreviewMouseDown(object? sender, MouseButtonEventArgs e)
@@ -558,7 +677,7 @@ sealed partial class ConfigUi : INotifyPropertyChanged, IDisposable
     }
 
     private void Window_SizeChanged(object? sender, SizeChangedEventArgs e) {
-        UpdateManagerStackFocus(_selectedManager, true);
+        UpdateManagerStackFocus(_selectedManager, true, animate: false);
     }
 
     // This new code for the layer selection has been separated from the existing code so that one day we can sort all
