@@ -83,7 +83,12 @@ public sealed class LogitechRgbNetDevice() : RgbNetDevice(true)
                     _shutdownForLock = false;
                     await Task.Delay(TimeSpan.FromSeconds(4));
                     Global.Logger.Information("Session unlocked, reconnecting {DeviceName}", DeviceName);
-                    await Initialize();
+                    var reconnected = await Initialize();
+                    // Note: reconnecting inside the same process is unreliable with Logitech's SDK (it was
+                    // unloaded on lock). Aurora's "restart devices after unlocking" option restarts this whole
+                    // process a few seconds later, which is what reliably brings the lighting back.
+                    Global.Logger.Information("{DeviceName} reconnect after unlock {Result}", DeviceName,
+                        reconnected ? "reported success" : "failed");
                     break;
             }
         }
