@@ -14,7 +14,7 @@
     </UserControl.Resources>
     <Grid>
         <Border Background="#A5000000" CornerRadius="8" />
-        <Border Background="#54A8A8A8" CornerRadius="8" VerticalAlignment="Top" Height="25" />
+        <Border x:Name="HeaderBorder" Background="#54A8A8A8" CornerRadius="8" VerticalAlignment="Top" Height="25" />
         <Border x:Name="borderBottom" Background="#66000000" CornerRadius="8" VerticalAlignment="Bottom" Height="25" />
         <Button Content="View Profile Folder" Margin="0,30,4,0" Padding="4" VerticalAlignment="Top" HorizontalAlignment="Right" Click="btnProfilePath_Click" ToolTip="Open the profiles folder" Height="24" />
         <Button Content="Reset Profile" Margin="4,30,0,0" Padding="4" VerticalAlignment="Top" HorizontalAlignment="Left" Click="btnProfileReset_Click" ToolTip="Reset the selected profile to default layers." Height="24" />

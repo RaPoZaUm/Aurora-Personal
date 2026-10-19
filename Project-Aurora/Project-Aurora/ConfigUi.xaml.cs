@@ -493,7 +493,12 @@ sealed partial class ConfigUi : INotifyPropertyChanged, IDisposable
             return;
 
         th.SelectedControl = value.Control;
+        // Switching profile shows its overview, so fold the column to match.
+        th.UpdateManagerStackFocus(th.brdOverview, true);
     }
+
+    private static readonly System.Windows.Media.SolidColorBrush ActiveHeaderBrush = new(MediaColor.FromArgb(0x80, 0x3A, 0x96, 0xDD));
+    private System.Windows.Media.Brush? _overviewHeaderBrush;
 
     private void UpdateManagerStackFocus(object? focusedElement, bool forced = false)
     {
@@ -503,13 +508,26 @@ sealed partial class ConfigUi : INotifyPropertyChanged, IDisposable
             stackPanelManagers.Height = gridManagers.ActualHeight;
         var totalHeight = stackPanelManagers.Height;
 
+        // Overview has nothing to show in this column (its content is on the right), so every
+        // section folds down to its header; any other section takes the free space.
+        var overviewActive = element.Equals(brdOverview);
         foreach (FrameworkElement child in stackPanelManagers.Children)
         {
-            if(child.Equals(element))
+            if (child.Equals(element) && !overviewActive)
                 child.Height = totalHeight - 28.0 * (stackPanelManagers.Children.Count - 1);
             else
                 child.Height = 25.0;
+
+            var active = child.Equals(element) && !overviewActive;
+            switch (child)
+            {
+                case Control_ProfileManager profileManager: profileManager.SetHeaderActive(active); break;
+                case Control_LayerList layerList: layerList.SetHeaderActive(active); break;
+            }
         }
+
+        _overviewHeaderBrush ??= brdOverviewHeader.Background;
+        brdOverviewHeader.Background = overviewActive ? ActiveHeaderBrush : _overviewHeaderBrush;
         _selectedManager.RaiseEvent(new RoutedEventArgs(GotFocusEvent));
     }
 
@@ -535,7 +553,8 @@ sealed partial class ConfigUi : INotifyPropertyChanged, IDisposable
 
     private void brdOverview_PreviewMouseDown(object? sender, MouseButtonEventArgs e)
     {
-        _selectedManager = SelectedControl = FocusedApplication.Control;
+        SelectedControl = FocusedApplication?.Control;
+        UpdateManagerStackFocus(brdOverview, true);
     }
 
     private void Window_SizeChanged(object? sender, SizeChangedEventArgs e) {
