@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Navigation;
 using AuroraRgb.Controls;
 using AuroraRgb.Devices;
@@ -45,11 +46,12 @@ public partial class Control_Settings
         var plugins = new Control_PluginManager(pluginManager);
         var advancedSettings = new Control_AdvancedSettings();
         
-        DevicesAndWrappersTab.Content = devicesAndWrappers;
+        // Personal build: tabs scroll when the window is too small to show everything.
+        DevicesAndWrappersTab.Content = Scrollable(devicesAndWrappers);
         DeviceManagerTab.Content = controlDeviceManager;
-        RemapDevicesTab.Content = deviceMapping;
+        RemapDevicesTab.Content = Scrollable(deviceMapping);
         PluginsTab.Content = plugins;
-        AdvancedTab.Content = advancedSettings;
+        AdvancedTab.Content = Scrollable(advancedSettings);
 
         UpdateUpstreamStatus();
         UpstreamWatch.Checked += UpstreamWatchOnChecked;
@@ -90,6 +92,13 @@ public partial class Control_Settings
     {
         Process.Start("explorer", UpstreamWatch.ReleasesPage);
     }
+
+    private static ScrollViewer Scrollable(UIElement content) => new()
+    {
+        Content = content,
+        VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+    };
 
     private void Hyperlink_RequestNavigate(object? sender, RequestNavigateEventArgs e)
     {

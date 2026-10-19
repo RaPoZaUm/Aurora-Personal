@@ -15,120 +15,94 @@
             <settings1:PluginEnabledConverter x:Key="PluginEnabledConverter"/>
         </ResourceDictionary>
     </UserControl.Resources>
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="1*" />
-            <RowDefinition Height="1*" />
-        </Grid.RowDefinitions>
-        
-        <Grid Margin="7,7,7,7" DataContext="{x:Static auroraRgb:Global.Configuration}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition/>
-                    <ColumnDefinition/>
-                </Grid.ColumnDefinitions>
+    <!-- Personal build: one scrolling column of sections, so nothing gets squeezed or hidden on small windows -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="12,10,12,12" MaxWidth="900" HorizontalAlignment="Left">
+            <StackPanel.Resources>
+                <Style x:Key="SectionTitle" TargetType="TextBlock">
+                    <Setter Property="FontSize" Value="14" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="Margin" Value="0,14,0,6" />
+                </Style>
+                <Style x:Key="Hint" TargetType="TextBlock">
+                    <Setter Property="FontSize" Value="11" />
+                    <Setter Property="Opacity" Value="0.65" />
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                </Style>
+                <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                    <Setter Property="Margin" Value="0,3,0,3" />
+                </Style>
+            </StackPanel.Resources>
 
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition />
-                </Grid.RowDefinitions>
-
-                <StackPanel Orientation="Vertical">
-                    <TextBlock Text="Hardware Info" />
-                    <CheckBox Content="Enabled" IsChecked="{Binding EnableHardwareInfo}" />
-
-                    <auroraControls:Control_UnsecureDrivers Margin="0 15 0 0"/>
-                </StackPanel>
-
-                <Grid Grid.Column="1" Grid.Row="0" Margin="7,0,0,0">
+            <!-- Hardware sensors -->
+            <StackPanel DataContext="{x:Static auroraRgb:Global.Configuration}">
+                <TextBlock Text="Hardware sensors" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                <TextBlock Text="CPU and GPU temperature and load, used by sensor-based layers." Style="{StaticResource Hint}" Margin="0,0,0,6" />
+                <CheckBox Content="Read hardware sensors" IsChecked="{Binding EnableHardwareInfo}" />
+                <Grid Margin="0,6,0,0">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition/>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Update interval (ms)" VerticalAlignment="Center" Margin="0,0,12,4"
+                               ToolTip="How often sensors are read. Used for CPU and GPU usage, etc." />
+                    <xctk:IntegerUpDown Grid.Row="0" Grid.Column="1" Value="{Binding HardwareMonitorUpdateRate}" Minimum="100" Maximum="2000"
+                                        Width="80" Height="26" Margin="0,0,0,4" HorizontalAlignment="Left" />
+                    <TextBlock Grid.Row="1" Text="Values kept for averaging" VerticalAlignment="Center" Margin="0,0,12,0"
+                               ToolTip="How many readings are averaged when averaging is on. Used for CPU temp and load." />
+                    <xctk:IntegerUpDown Grid.Row="1" Grid.Column="1" Value="{Binding HardwareMonitorMaxQueue}" Minimum="2" Maximum="1000"
+                                        Width="80" Height="26" HorizontalAlignment="Left" />
                 </Grid>
+                <CheckBox Margin="0,8,0,3" IsChecked="{Binding HardwareMonitorUseAverageValues}"
+                          Content="Smooth sensor values (use averages instead of real-time readings)"
+                          ToolTip="Makes sudden jumps in CPU / GPU usage smoother" />
+                <auroraControls:Control_UnsecureDrivers Margin="0,10,0,0" />
+            </StackPanel>
 
-                <Grid Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="1"  Margin="0,7,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition/>
-                    </Grid.ColumnDefinitions>
+            <!-- Other modules -->
+            <StackPanel DataContext="{x:Static auroraRgb:Global.Configuration}">
+                <TextBlock Text="Modules" Style="{StaticResource SectionTitle}" />
+                <TextBlock Text="Changes to options marked * take effect after Aurora restarts." Style="{StaticResource Hint}" Margin="0,0,0,6" />
+                <CheckBox Content="Media info (song and playback for media layers)" IsChecked="{Binding EnableMediaInfo}" />
+                <CheckBox Content="Audio capture (microphone level)" IsChecked="{Binding EnableAudioCapture2}"
+                          ToolTip="Aurora only measures the activity level from your microphone for use with the 'LocalPCInfo' game state. None of this data is stored or transmitted elsewhere." />
+                <CheckBox Content="Audio device detection *" IsChecked="{Binding EnableAudioEnumeration}" />
+                <CheckBox Content="Input capture (key presses for interactive layers) *" IsChecked="{Binding EnableInputCapture}" />
+                <CheckBox Content="HTTP listener (needed by most game integrations) *" IsChecked="{Binding EnableHttpListener}" />
+                <CheckBox Content="IPC listener (needed by brand integrations like Chroma and Lightsync) *" IsChecked="{Binding EnableIpcListener}" />
+                <CheckBox Content="Close Aurora when conflicting software starts *" IsChecked="{Binding EnableShutdownOnConflict}"
+                          ToolTip="Shuts down Aurora when non-compatible software is opened, like games that don't start with Aurora open" />
 
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
+                <TextBlock Text="How Aurora detects the active game" Margin="0,12,0,4" />
+                <ComboBox SelectedValue="{Binding DetectionMode}"
+                          ItemsSource="{utils1:EnumToItemsSource {x:Type settings1:ApplicationDetectionMode}}"
+                          DisplayMemberPath="Text" SelectedValuePath="Value" MinWidth="240"
+                          HorizontalAlignment="Left" />
+            </StackPanel>
 
-                    <TextBlock Grid.Column="0" Grid.Row="0" Margin="0,0,7,0" Text="Hardware sensors update interval (ms):" ToolTip="Used for CPU and GPU usage, etc" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                    <xctk:IntegerUpDown Grid.Column="1" Grid.Row="0" Value="{Binding HardwareMonitorUpdateRate}" Minimum="100" Maximum="2000" Width="50" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" />
-                    <TextBlock Grid.Column="0" Grid.Row="1" Margin="0,0,7,0" Text="Maximum queue size for average values:" ToolTip="Used for CPU temp and load" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                    <xctk:IntegerUpDown Grid.Column="1" Grid.Row="1" Value="{Binding HardwareMonitorMaxQueue}" Minimum="2" Maximum="1000" Width="50" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" />
-                    <CheckBox Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="2" FlowDirection="RightToLeft"
-                              IsChecked="{Binding HardwareMonitorUseAverageValues}" Content="Use average hardware sensor values instead of real-time ones"
-                              ToolTip="This option should make sudden transitions in CPU / GPU usage smoother" HorizontalAlignment="Left" Margin="0,3,0,0" VerticalAlignment="Top" VerticalContentAlignment="Center"/>
-                </Grid>
-                
-                <Grid Grid.Row="0" Grid.Column="2">
-                    <StackPanel>
-                        <TextBlock Text="Other modules (these changes need restart of Aurora)" />
-                        <CheckBox Content="Enable Audio Device Detection*"
-                                  IsChecked="{Binding EnableAudioEnumeration}"
-                                  HorizontalAlignment="Left" VerticalAlignment="Top" />
-                        <CheckBox Content="Enable Audio Capture"
-                                  IsChecked="{Binding EnableAudioCapture2}"
-                                  ToolTip="Aurora only measures the activity level from your microphone for use with the 'LocalPCInfo' game state. None of this data is stored or transmitted elsewhere."
-                                  HorizontalAlignment="Left" VerticalAlignment="Top" />
-                        <CheckBox Content="Input Capture*" IsChecked="{Binding EnableInputCapture}" />
-                        <CheckBox Content="Media Info" IsChecked="{Binding EnableMediaInfo}" />
-                        <StackPanel Orientation="Horizontal">
-                            <CheckBox Content="HTTP listener*" IsChecked="{Binding EnableHttpListener}" />
-                            <TextBlock Text="?" TextDecorations="Underline" ToolTip="Needed for most GSI games"
-                                       ToolTipService.InitialShowDelay="0" HorizontalAlignment="Left" VerticalAlignment="Top" />
+            <!-- Plugins -->
+            <TextBlock Text="Plugins" Style="{StaticResource SectionTitle}" />
+            <TextBlock x:Name="NoPluginsText" Text="No plugins installed." Style="{StaticResource Hint}" />
+            <ItemsControl x:Name="PluginsList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Margin="0,3">
+                            <CheckBox x:Name="chkEnabled" VerticalAlignment="Center" IsThreeState="False" Margin="0,0,8,0"
+                                      IsChecked="{Binding Path=Value, Mode=OneWay, Converter={StaticResource PluginEnabledConverter}}"
+                                      Checked="chkEnabled_Checked" Unchecked="chkEnabled_Checked" />
+                            <TextBlock Text="{Binding Path=Value.Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock VerticalAlignment="Center" Opacity="0.65" Margin="8,0,0,0">
+                                <Run Text="{Binding Path=Value.Version, Mode=OneWay}" /><Run Text=" by " /><Run Text="{Binding Path=Value.Author, Mode=OneWay}" />
+                            </TextBlock>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <CheckBox Content="IPC listener*" IsChecked="{Binding EnableIpcListener}" />
-                            <TextBlock Text="?" TextDecorations="Underline" ToolTip="Needed for brand game integrations"
-                                       ToolTipService.InitialShowDelay="0" HorizontalAlignment="Left" VerticalAlignment="Top" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal">
-                            <CheckBox Content="Shutdown Aurora On Conflict*" IsChecked="{Binding EnableShutdownOnConflict}" />
-                            <TextBlock Text="?" TextDecorations="Underline" ToolTip="Shuts down Aurora when non-compatible software is opened, like games that don't start with Aurora open"
-                                       ToolTipService.InitialShowDelay="0" HorizontalAlignment="Left" VerticalAlignment="Top" />
-                        </StackPanel>
-                        
-                        <TextBlock TextWrapping="Wrap" Text="Application Detection Method:" Margin="0,12,0,0"
-                                   HorizontalAlignment="Left" VerticalAlignment="Top" />
-                        <ComboBox SelectedValue="{Binding DetectionMode}"
-                                  ItemsSource="{utils1:EnumToItemsSource {x:Type settings1:ApplicationDetectionMode}}"
-                                  DisplayMemberPath="Text" SelectedValuePath="Value" Width="157"
-                                  HorizontalAlignment="Left" VerticalAlignment="Top" />
-
-                    </StackPanel>
-                </Grid>
-            </Grid>
-        
-        <Grid Grid.Row="1">
-            <TextBlock HorizontalAlignment="Left" TextWrapping="Wrap" Text="Plugins" VerticalAlignment="Top"/>
-            <TextBlock HorizontalAlignment="Right" Foreground="Red" TextWrapping="Wrap" Text="*A restart is required for changes to take affect" VerticalAlignment="Top"/>
-            <ListBox Margin="0,26,0,0" ItemsSource="{Binding Path=Plugins}">
-                <ListBox.ItemTemplate>
-                    <HierarchicalDataTemplate>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock x:Name="txtPluginName" TextWrapping="Wrap" Text="{Binding Path=Value.Title}" Width="100"/>
-                            <TextBlock x:Name="txtAuthor" TextWrapping="Wrap" Text="{Binding Path=Value.Author}" Width="55"/>
-                            <TextBlock x:Name="txtVersion" TextWrapping="Wrap" Text="{Binding Path=Value.Version}" Width="55"/>
-                            <CheckBox x:Name="chkEnabled" Content="Enabled" VerticalAlignment="Center" IsThreeState="False"
-                                      IsChecked="{Binding Path=Value, Mode=OneWay, Converter={StaticResource PluginEnabledConverter}}" Checked="chkEnabled_Checked" Unchecked="chkEnabled_Checked"/>
-                        </StackPanel>
-                    </HierarchicalDataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-        </Grid>
-    </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="Plugin changes take effect after Aurora restarts." Style="{StaticResource Hint}" Margin="0,6,0,0" />
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

@@ -7,7 +7,7 @@ using AuroraRgb.Settings;
 namespace AuroraRgb.Controls;
 
 /// <summary>
-/// Interaction logic for Control_DeviceManager.xaml
+/// Settings > Modules & Sensors: hardware sensors, optional modules and plugins.
 /// </summary>
 public partial class Control_PluginManager
 {
@@ -19,7 +19,12 @@ public partial class Control_PluginManager
 
         InitializeComponent();
 
-        DataContext = host;
+        Loaded += async (_, _) =>
+        {
+            var plugins = (await _host).Plugins;
+            PluginsList.ItemsSource = plugins;
+            NoPluginsText.Visibility = plugins.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        };
     }
 
     private async void chkEnabled_Checked(object? sender, RoutedEventArgs e)
