@@ -9,6 +9,7 @@ A trimmed copy of [Aurora RGB](https://github.com/Aurora-RGB/Aurora) (MIT licens
 - **Fix: keyboard after unlocking.** Upstream shut the Logitech keyboard down on lock but then skipped reconnecting on unlock, because it checked "is it connected?" right after disconnecting it. The unlock handler now reconnects it about 4 seconds after unlocking.
 - **Kept as-is:** every game/app profile, hardware sensors, audio visualizer, media info, Razer Chroma and iCUE game-lighting emulation, Logitech Lightsync.
 - **Build:** `.github/workflows/personal-build.yml` builds on GitHub's Windows machines and publishes the installer under Releases.
+- **Restart devices:** the ↻ button at the bottom of the sidebar (also the tray menu and Settings → Devices) reconnects the keyboard. "Restart devices automatically a few seconds after unlocking Windows" (Settings → Devices, on by default) does it 8 seconds after every unlock, as a fallback for when the keyboard's own reconnect doesn't bring the lighting back.
 
 ## Interface redesign (ui-refresh branch)
 
@@ -18,10 +19,11 @@ Interface work happens on the `ui-refresh` branch. Its builds are numbered 385.x
 - **Step 2, profiles sidebar:** the sidebar shows names next to icons, has a search box (Esc clears) and three sections: Pinned, Apps & integrations, and a collapsed Other games group. Right-click a profile and choose "Pin to top" to move it into Pinned. On first run the pinned list is seeded with your own custom profiles plus Dota 2 and Dishonored. The « button collapses the sidebar to icons only. The green bar marks the profile lighting the keyboard right now and refreshes every second.
 - **Step 2b, sidebar editing:** Desktop is always first. The Edit button ticks several profiles at once to Hide, Unhide, Turn off, Turn on, or Delete (delete only applies to profiles you added yourself), with Select all per section. Right-click → Rename… sets the sidebar name (profiles you add default to the program name instead of "Generic Application"); Change icon… takes an image or a game's .exe. New profiles you add go straight into Pinned.
 - **Step 3, layers:** the layers column is wider (270 px). Each layer shows its full name with its type underneath, a swatch of its main colour, and fades when turned off. Lighting-profile names are no longer cut at 24 characters. The layer editor has a cleaner name/type row and three labelled tabs (Effect, Opacity & excluded keys, Conditions) instead of two unlabelled icon buttons that opened blurred overlays.
+- **Edit bar:** the edit-mode actions are a single row of icon buttons (hide, unhide, turn off, turn on, delete) with tooltips.
+
 
 ## Windows 11 look (ui-theme branch)
 
 Built on top of `ui-refresh` as 386.x preview pre-releases.
 
 - **Step 4a, groundwork:** the control palette (`Themes/MetroDark/Theme.Colors.xaml`) is retuned to Windows 11 dark greys with the Windows-blue accent and brighter text; buttons, combo boxes and text boxes have 4 px rounded corners. Panels use shared colours from `Themes/Fluent/Fluent.Tokens.xaml` (cards with a thin outline, softer header strips, Segoe UI Variable font) instead of hard-coded blacks. The dark-red window base is gone, and the keyboard-colour tint behind the window is much fainter.
-

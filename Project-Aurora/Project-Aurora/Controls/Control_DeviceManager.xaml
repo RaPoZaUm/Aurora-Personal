@@ -4,23 +4,26 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" 
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:auroraRgb="clr-namespace:AuroraRgb"
     Loaded="Control_DeviceManager_Loaded"
     mc:Ignorable="d">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="25" />
+            <RowDefinition Height="Auto" />
             <RowDefinition/>
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="120" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="100" />
-                <ColumnDefinition Width="80" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Text="Available Devices" VerticalAlignment="Top" Margin="2" />
-            <Button Grid.Column="2" Content="Calibrate Devices" VerticalAlignment="Top" Click="btnCalibrate_Click" Margin="2"/>
-            <Button Grid.Column="3" Content="Restart All" VerticalAlignment="Top" Click="btnRestartAll_Click" Margin="2"/>
+            <Button Grid.Column="2" Content="Calibrate Devices" VerticalAlignment="Top" Click="btnCalibrate_Click" Margin="2" Padding="10,3"/>
+            <Button Grid.Column="3" Content="Restart devices" VerticalAlignment="Top" Click="btnRestartAll_Click" Margin="2" Padding="10,3"
+                    ToolTip="Reconnect all devices (same as the ↻ button at the bottom of the sidebar)"/>
         </Grid>
         <TextBlock Name="NoDevManTextBlock" Grid.Row="1">
             Device Manager isn't up.
@@ -30,5 +33,9 @@
         <ScrollViewer Grid.Row="1" PanningMode="VerticalOnly">
             <StackPanel Orientation="Vertical" Name="LstDevices" />
         </ScrollViewer>
+        <CheckBox Grid.Row="2" Margin="2,8,2,2" DataContext="{x:Static auroraRgb:Global.Configuration}"
+                  IsChecked="{Binding RestartDevicesAfterUnlock}"
+                  Content="Restart devices automatically a few seconds after unlocking Windows"
+                  ToolTip="Brings the keyboard lighting back after Win+L, if it doesn't come back on its own" />
     </Grid>
 </UserControl>

@@ -112,6 +112,9 @@ public sealed class AuroraApp : IDisposable
         var lsm = await LightingStateManagerModule.LightningStateManager;
         lsm.ApplicationManager.InitializeApps();
 
+        // Personal build: restart the device connection after unlocking, if enabled.
+        Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
+
         // Personal build: tell me when official Aurora has a newer release to review and merge.
         UpstreamWatch.NewReleaseFound += (_, tag) => Application.Current.Dispatcher.Invoke(() =>
             ControlInterface.ShowInfoNotification("New official Aurora release", UpstreamWatch.NotificationText(tag)));
@@ -124,8 +127,26 @@ public sealed class AuroraApp : IDisposable
             Window_GSIHttpDebug.Open(_httpListenerModule.HttpListener);
     }
 
+    private async void OnSessionSwitch(object sender, Microsoft.Win32.SessionSwitchEventArgs e)
+    {
+        if (e.Reason != Microsoft.Win32.SessionSwitchReason.SessionUnlock || !Global.Configuration.RestartDevicesAfterUnlock)
+            return;
+        try
+        {
+            // Give Windows and G HUB a moment to settle after unlocking.
+            await Task.Delay(TimeSpan.FromSeconds(8));
+            Global.logger.Information("Session unlocked, restarting devices");
+            await ControlInterface.RestartDevices();
+        }
+        catch (Exception exc)
+        {
+            Global.logger.Error(exc, "Restarting devices after unlock failed");
+        }
+    }
+
     public Task Shutdown()
     {
+        Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
         UpstreamWatch.Stop();
         var tasks = _modules.Select(async m =>
         {
