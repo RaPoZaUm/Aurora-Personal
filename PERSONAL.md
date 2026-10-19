@@ -1,0 +1,10 @@
+# Aurora Personal
+
+A trimmed copy of [Aurora RGB](https://github.com/Aurora-RGB/Aurora) (MIT licensed, based on v384) for a Logitech G915 X setup.
+
+## What changed from upstream
+
+- **Devices:** only `Logitech (RGB.NET)` remains. All other device modules (Corsair, OpenRGB, Razer, SteelSeries, Asus, MSI, Wooting, CoolerMaster, Roccat, Yeelight, Dualshock 4, HP Omen, LightFX, Creative, Drevo, Ducky, Clevo, Uniwill, Bloody, AtmoOrb, UnifiedHID, Vulcan and the legacy Logitech SDK device) were removed, along with their NuGet packages and vendor DLLs. Custom device scripts and plugins still load if added later.
+- **Updates:** the auto-updater never runs, so an official release can't overwrite this build. Update by pulling upstream changes into this repo instead.
+- **Kept as-is:** every game/app profile, hardware sensors, audio visualizer, media info, Razer Chroma and iCUE game-lighting emulation, Logitech Lightsync.
+- **Build:** `.github/workflows/personal-build.yml` builds on GitHub's Windows machines and publishes the installer under Releases.

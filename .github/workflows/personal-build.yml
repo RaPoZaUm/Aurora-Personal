@@ -1,0 +1,62 @@
+name: Personal build
+
+# Builds the trimmed Aurora (Logitech only, no auto-updates) and publishes
+# the installer as a release in this private repository.
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  Configuration: Release
+  Solution_Name: Project-Aurora/Project-Aurora.sln
+  # Based on upstream Aurora v384; the run number counts personal builds.
+  BuildVersion: 384.${{ github.run_number }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore $env:Solution_Name
+
+      - name: Build
+        run: dotnet build $env:Solution_Name --configuration $env:Configuration --no-restore
+        env:
+          APPVEYOR_BUILD_VERSION: v${{ env.BuildVersion }}
+          OWNER: RaPoZaUm
+          REPOSITORY: Aurora-Personal
+
+      - name: Build the installer
+        uses: Minionguyjpro/Inno-Setup-Action@v1.2.7
+        with:
+          path: Installer\installer.iss
+          options: /DEXTERNAL_VERSION=${{ env.BuildVersion }}
+
+      - name: Zip the build
+        shell: pwsh
+        run: Compress-Archive .\Build\Release\win10-x64\* Aurora-v${{ env.BuildVersion }}.zip
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.BuildVersion }}
+          name: Aurora Personal v${{ env.BuildVersion }}
+          target_commitish: ${{ github.sha }}
+          body: Trimmed personal build of Aurora (Logitech only, auto-updates disabled).
+          files: |
+            Aurora-setup-v${{ env.BuildVersion }}.exe
+            Aurora-v${{ env.BuildVersion }}.zip
