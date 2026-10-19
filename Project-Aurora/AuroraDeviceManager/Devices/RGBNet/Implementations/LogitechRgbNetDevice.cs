@@ -75,20 +75,13 @@ public sealed class LogitechRgbNetDevice() : RgbNetDevice(true)
                     break;
                 case SessionSwitchReason.SessionLogon:
                 case SessionSwitchReason.SessionUnlock:
-                    // Upstream bug: this used to return early when !IsInitialized,
-                    // which is always the case after the lock shutdown above,
-                    // so the keyboard never came back after unlocking.
-                    if (!_shutdownForLock || IsInitialized)
-                        return;
+                    // Personal build: no reconnect here. Re-initialising Logitech's SDK inside this same
+                    // process is unreliable (logs from 2026-10-19), so Aurora restarts this whole device
+                    // process a few seconds after unlocking instead ("Restart devices automatically after
+                    // unlocking" in Settings > Devices). Reconnecting here as well made it connect twice.
+                    if (_shutdownForLock)
+                        Global.Logger.Information("Session unlocked; Aurora will restart the device process to reconnect {DeviceName}", DeviceName);
                     _shutdownForLock = false;
-                    await Task.Delay(TimeSpan.FromSeconds(4));
-                    Global.Logger.Information("Session unlocked, reconnecting {DeviceName}", DeviceName);
-                    var reconnected = await Initialize();
-                    // Note: reconnecting inside the same process is unreliable with Logitech's SDK (it was
-                    // unloaded on lock). Aurora's "restart devices after unlocking" option restarts this whole
-                    // process a few seconds later, which is what reliably brings the lighting back.
-                    Global.Logger.Information("{DeviceName} reconnect after unlock {Result}", DeviceName,
-                        reconnected ? "reported success" : "failed");
                     break;
             }
         }
