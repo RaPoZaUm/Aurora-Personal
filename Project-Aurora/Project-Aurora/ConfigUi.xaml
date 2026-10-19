@@ -38,8 +38,8 @@
 
         <Grid x:Name="gridManagers" Margin="5,5,0,5" HorizontalAlignment="Left" Width="270" DockPanel.Dock="Left">
             <StackPanel x:Name="stackPanelManagers">
-                <Border Background="{StaticResource CardBackgroundBrush}" CornerRadius="8" VerticalAlignment="Top" Height="25" PreviewMouseDown="brdOverview_PreviewMouseDown">
-                    <Border Background="{StaticResource CardHeaderBrush}" CornerRadius="8">
+                <Border x:Name="brdOverview" Background="{StaticResource CardBackgroundBrush}" CornerRadius="8" VerticalAlignment="Top" Height="25" Cursor="Hand" PreviewMouseDown="brdOverview_PreviewMouseDown">
+                    <Border x:Name="brdOverviewHeader" Background="{StaticResource CardHeaderBrush}" CornerRadius="8">
                         <TextBlock TextWrapping="Wrap" Text="Overview" VerticalAlignment="Top" Margin="10,3,10,0"/>
                     </Border>
                 </Border>

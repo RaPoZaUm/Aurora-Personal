@@ -13,6 +13,17 @@ namespace AuroraRgb.Settings.Controls;
 [DoNotNotify]
 public partial class Control_LayerList : INotifyPropertyChanged {
 
+    private System.Windows.Media.Brush? _headerBrush;
+
+    /// <summary>Highlights this section's header when it is the open one in the main window's column.</summary>
+    public void SetHeaderActive(bool active)
+    {
+        _headerBrush ??= HeaderBorder.Background;
+        HeaderBorder.Background = active
+            ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0x80, 0x3A, 0x96, 0xDD))
+            : _headerBrush;
+    }
+
     private static object? Clipboard { get; set; }
         
     public Control_LayerList() {

@@ -20,7 +20,7 @@
     
     <Grid>
         <Border Background="{StaticResource CardBackgroundBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" />
-        <Border Background="{StaticResource CardHeaderBrush}" CornerRadius="8,8,0,0" VerticalAlignment="Top" Height="25">
+        <Border x:Name="HeaderBorder" Background="{StaticResource CardHeaderBrush}" CornerRadius="8,8,0,0" VerticalAlignment="Top" Height="25">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
