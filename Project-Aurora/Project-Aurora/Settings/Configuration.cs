@@ -201,6 +201,15 @@ public class Configuration : INotifyPropertyChanged, IAuroraConfig
         "discord", "chroma", "logitech"
     ];
 
+    /// <summary>
+    /// Profiles shown in the "Pinned" section of the sidebar. Null until first run, when it is
+    /// seeded with your own (custom) profiles and the bundled games you have installed.
+    /// </summary>
+    public List<string>? PinnedProfiles { get; set; }
+
+    /// <summary>Sidebar shows icons only.</summary>
+    public bool ProfileSidebarCompact { get; set; }
+
     [JsonProperty("GSIAudioRenderDevice", NullValueHandling = NullValueHandling.Ignore)]
     public string GsiAudioRenderDevice { get; set; } = AudioDevices.DefaultDeviceId;
 

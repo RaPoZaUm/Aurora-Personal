@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -42,6 +43,19 @@ public partial class Control_ProfilesStack
 
     private CancellationTokenSource _generateStackCancelSource = new();
 
+    // Sidebar sections. Profiles not pinned and not an app/integration go under "Other games".
+    private static readonly HashSet<string> AppProfileIds =
+    [
+        "desktop", "games", "chroma", "logitech", "icue", "discord", "ObsStudio"
+    ];
+
+    // Bundled profiles for games that are installed on this PC. Used once, to seed the pinned list.
+    private static readonly string[] DefaultPinnedIds = ["dota2", "Dishonored"];
+
+    private bool _otherExpanded;
+    private Application? _selectedApplication;
+    private readonly DispatcherTimer _activeRefreshTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+
     public bool ShowHidden
     {
         get => _showHidden;
@@ -57,6 +71,139 @@ public partial class Control_ProfilesStack
         _httpListener = httpListener;
         _lightingStateManager = lightingStateManager;
         InitializeComponent();
+
+        ApplyCompact(Global.Configuration.ProfileSidebarCompact);
+        _activeRefreshTimer.Tick += (_, _) =>
+        {
+            foreach (var row in AllRows())
+                row.UpdateIndicator();
+        };
+    }
+
+    private IEnumerable<Control_ProfileImage> AllRows() =>
+        PinnedPanel.Children.OfType<Control_ProfileImage>()
+            .Concat(AppsPanel.Children.OfType<Control_ProfileImage>())
+            .Concat(OtherPanel.Children.OfType<Control_ProfileImage>());
+
+    private StackPanel SectionFor(Application application)
+    {
+        var id = application.Config.ID;
+        if (Global.Configuration.PinnedProfiles?.Contains(id) ?? false) return PinnedPanel;
+        return AppProfileIds.Contains(id) ? AppsPanel : OtherPanel;
+    }
+
+    private void EnsurePinnedSeeded(LightingStateManager lightingStateManager)
+    {
+        if (Global.Configuration.PinnedProfiles != null) return;
+
+        var events = lightingStateManager.ApplicationManager.Events;
+        var pinned = events.Values
+            .OfType<GenericApplication>()
+            .Select(app => app.Config.ID)
+            .Concat(DefaultPinnedIds.Where(events.ContainsKey))
+            .Distinct()
+            .ToList();
+        Global.Configuration.PinnedProfiles = pinned;
+        _ = ConfigManager.SaveAsync(Global.Configuration);
+    }
+
+    /// <summary>
+    /// Shows or hides rows and section headers for the search text, hidden-profile toggle and the
+    /// collapsed "Other games" group.
+    /// </summary>
+    private void ApplyFilter()
+    {
+        var query = SearchBox.Text.Trim();
+        var searching = query.Length > 0;
+        SearchPlaceholder.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
+
+        var anyVisible = false;
+        foreach (var row in AllRows())
+        {
+            var hidden = row.Application.Settings?.Hidden ?? false;
+            var matches = !searching ||
+                          row.Application.Config.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                          row.Application.Config.ID.Contains(query, StringComparison.OrdinalIgnoreCase);
+            var visible = (!hidden || ShowHidden) && matches;
+            row.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            anyVisible |= visible;
+        }
+
+        static bool HasVisible(Panel panel) =>
+            panel.Children.OfType<UIElement>().Any(c => c.Visibility == Visibility.Visible);
+
+        PinnedHeader.Visibility = HasVisible(PinnedPanel) ? Visibility.Visible : Visibility.Collapsed;
+        AppsHeader.Visibility = HasVisible(AppsPanel) ? Visibility.Visible : Visibility.Collapsed;
+
+        var otherCount = OtherPanel.Children.OfType<UIElement>().Count(c => c.Visibility == Visibility.Visible);
+        var otherOpen = _otherExpanded || searching;
+        OtherPanel.Visibility = otherOpen ? Visibility.Visible : Visibility.Collapsed;
+        OtherHeader.Visibility = otherCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+        var arrow = otherOpen ? "▾" : "▸";
+        OtherHeaderText.Text = Global.Configuration.ProfileSidebarCompact ? arrow : $"{arrow} OTHER GAMES ({otherCount})";
+
+        NoResultsText.Visibility = searching && !anyVisible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ApplyCompact(bool compact)
+    {
+        RootGrid.Width = compact ? 56 : 230;
+        SearchArea.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        CompactToggleGlyph.Text = compact ? "»" : "«";
+        CompactToggle.ToolTip = compact ? "Expand the sidebar" : "Collapse the sidebar";
+        DockPanel.SetDock(CompactToggle, compact ? Dock.Top : Dock.Right);
+        CompactToggle.HorizontalAlignment = compact ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+
+        // Compact mode: section titles become thin spacers between the icon groups.
+        PinnedHeader.Text = compact ? "" : "PINNED";
+        AppsHeader.Text = compact ? "" : "APPS & INTEGRATIONS";
+        foreach (var row in AllRows())
+            row.SetCompact(compact);
+
+        if (compact && SearchBox.Text.Length > 0)
+            SearchBox.Text = "";
+        ApplyFilter();
+    }
+
+    private void CompactToggle_OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        var compact = !Global.Configuration.ProfileSidebarCompact;
+        Global.Configuration.ProfileSidebarCompact = compact;
+        ApplyCompact(compact);
+        _ = ConfigManager.SaveAsync(Global.Configuration);
+    }
+
+    private void SearchBox_OnTextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
+
+    private void SearchBox_OnKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        SearchBox.Text = "";
+        e.Handled = true;
+    }
+
+    private void OtherHeader_OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _otherExpanded = !_otherExpanded;
+        ApplyFilter();
+    }
+
+    private async void PinMenuItem_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (CmenuProfiles.DataContext is not Application application) return;
+
+        var pinned = Global.Configuration.PinnedProfiles ??= [];
+        var id = application.Config.ID;
+        if (PinMenuItem.IsChecked)
+        {
+            if (!pinned.Contains(id)) pinned.Add(id);
+        }
+        else
+        {
+            pinned.Remove(id);
+        }
+
+        await ConfigManager.SaveAsync(Global.Configuration);
     }
 
     private void DesktopControl_MouseLeftButtonDown(object? sender, MouseButtonEventArgs e)
@@ -79,11 +226,14 @@ public partial class Control_ProfilesStack
         var cancellationToken = newCancelSource.Token;
         _generateStackCancelSource = newCancelSource;
         
-        ProfilesStack.Children.Clear();
+        PinnedPanel.Children.Clear();
+        AppsPanel.Children.Clear();
+        OtherPanel.Children.Clear();
 
         var focusedSetTaskCompletion = new TaskCompletionSource();
 
         var lightingStateManager = await _lightingStateManager;
+        EnsurePinnedSeeded(lightingStateManager);
         var profileLoadTasks = Global.Configuration.ProfileOrder
             .Where(profileName => lightingStateManager.ApplicationManager.Events.ContainsKey(profileName))
             .Select(profileName => lightingStateManager.ApplicationManager.Events[profileName])
@@ -104,15 +254,18 @@ public partial class Control_ProfilesStack
         {
             var lightingStateManager = await _lightingStateManager;
             var profileImage = CreateApplication(focusedKey, application, lightingStateManager);
-            var setHidden = application.Settings?.Hidden ?? false;
-            profileImage.Visibility = setHidden && !ShowHidden ? Visibility.Collapsed : Visibility.Visible;
+            profileImage.SetCompact(Global.Configuration.ProfileSidebarCompact);
+            profileImage.IsSelected = _selectedApplication != null
+                ? _selectedApplication == application
+                : application.Config.ID.Equals(focusedKey);
 
             if (cancellationToken.IsCancellationRequested)
             {
                 return;
             }
 
-            ProfilesStack.Children.Add(profileImage);
+            SectionFor(application).Children.Add(profileImage);
+            ApplyFilter();
 
             if (!application.Config.ID.Equals(focusedKey)) return;
 
@@ -202,13 +355,7 @@ public partial class Control_ProfilesStack
     private void ShowHiddenChanged(bool showHidden)
     {
         ProfileHidden.Source = showHidden ? _visible : _notVisible;
-
-        foreach (FrameworkElement ctrl in ProfilesStack.Children)
-        {
-            if (ctrl is not Control_ProfileImage img) continue;
-            var setHidden = img.Application.Settings?.Hidden ?? false;
-            img.Visibility = setHidden && !showHidden ? Visibility.Collapsed : Visibility.Visible;
-        }
+        ApplyFilter();
     }
 
     private void mbtnHidden_Checked(object? sender, RoutedEventArgs e)
@@ -218,13 +365,13 @@ public partial class Control_ProfilesStack
             return;
         }
 
-        if (CmenuProfiles.PlacementTarget is not Image img) return;
+        if (CmenuProfiles.PlacementTarget is not Control_ProfileImage img) return;
         img.Opacity = btn.IsChecked ? 0.5 : 1;
 
         if (!ShowHidden && btn.IsChecked)
             img.Visibility = Visibility.Collapsed;
 
-        (img.Tag as Application)?.SaveProfiles();
+        img.Application.SaveProfiles();
     }
 
     private void cmenuProfiles_ContextMenuOpening(object? sender, ContextMenuEventArgs e)
@@ -241,6 +388,7 @@ public partial class Control_ProfilesStack
             return;
 
         context.DataContext = img.Application;
+        PinMenuItem.IsChecked = Global.Configuration.PinnedProfiles?.Contains(img.Application.Config.ID) ?? false;
     }
 
     private void cmbtnOpenBitmapWindow_Clicked(object? sender, RoutedEventArgs e) => Window_BitmapView.Open();
@@ -249,15 +397,20 @@ public partial class Control_ProfilesStack
     private async void Control_ProfilesStack_OnLoaded(object sender, RoutedEventArgs e)
     {
         (await _lightingStateManager).ApplicationManager.EventAdded += LightingStateManagerOnEventAdded;
+        _activeRefreshTimer.Start();
     }
 
     private async void Control_ProfilesStack_OnUnloaded(object sender, RoutedEventArgs e)
     {
+        _activeRefreshTimer.Stop();
         (await _lightingStateManager).ApplicationManager.EventAdded -= LightingStateManagerOnEventAdded;
     }
 
     private void FocusApplication(Application application)
     {
+        _selectedApplication = application;
+        foreach (var row in AllRows())
+            row.IsSelected = row.Application == application;
         FocusedAppChanged?.Invoke(this, new FocusedAppChangedEventArgs(application, (BitmapSource)application.Icon));
     }
 

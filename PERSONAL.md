@@ -15,4 +15,4 @@ A trimmed copy of [Aurora RGB](https://github.com/Aurora-RGB/Aurora) (MIT licens
 Interface work happens on the `ui-refresh` branch. Its builds are numbered 385.x and published as GitHub pre-releases, so the stable 384.x builds from `main` stay untouched until the redesign is merged.
 
 - **Step 1, cleanup:** Settings opens on General; tabs renamed (Devices, Layouts & Game Integrations, Modules & Sensors, Key Mapping, Troubleshooting); the Updates tab is gone (the updater is disabled); headset and mousepad options are hidden; the LightFX patch is folded into a collapsed "Older games" section. Hidden options keep their saved values.
-
+- **Step 2, profiles sidebar:** the sidebar shows names next to icons, has a search box (Esc clears) and three sections: Pinned, Apps & integrations, and a collapsed Other games group. Right-click a profile and choose "Pin to top" to move it into Pinned. On first run the pinned list is seeded with your own custom profiles plus Dota 2 and Dishonored. The « button collapses the sidebar to icons only. The green bar marks the profile lighting the keyboard right now and refreshes every second.

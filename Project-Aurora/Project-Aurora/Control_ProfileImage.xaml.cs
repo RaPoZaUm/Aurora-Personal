@@ -17,42 +17,34 @@ public class ProfileEventArgs(Application application) : EventArgs
     public Application Application { get; } = application;
 }
 
+/// <summary>
+/// One row of the profiles sidebar.
+/// </summary>
 public sealed partial class Control_ProfileImage : IDisposable, IAsyncDisposable
 {
-    private readonly Control_ProfilesStack _profilesStack;
+    private static readonly Brush HoverBrush = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush SelectedBrush = new SolidColorBrush(Color.FromArgb(0x3A, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush ActiveBrush = new SolidColorBrush(Color.FromRgb(0x3D, 0xD6, 0x8C));
+    private static readonly Brush OverlayBrush = new SolidColorBrush(Color.FromRgb(0x5B, 0x8D, 0xEF));
+
+    private readonly Control_ProfilesStack? _profilesStack;
     private readonly bool _isGenericApplication;
-    private readonly LightingStateManager _lightingStateManager;
-    public event EventHandler<ProfileEventArgs>? ProfileSelected; 
-    public event EventHandler<ProfileEventArgs>? ProfileRemoved; 
+    private readonly LightingStateManager? _lightingStateManager;
+    private readonly string _baseToolTip = "";
+    private bool _isSelected;
+    private bool _isHovered;
+
+    public event EventHandler<ProfileEventArgs>? ProfileSelected;
+    public event EventHandler<ProfileEventArgs>? ProfileRemoved;
 
     public Application Application { get; }
 
+    /// <summary>Design-time constructor.</summary>
     public Control_ProfileImage()
     {
-        DataContext = new Dota2();
-        
+        Application = new Dota2();
+        DataContext = this;
         InitializeComponent();
-
-        _isGenericApplication = false;
-        var appHidden = false;
-        var profileDisabled = true;
-        var overlayEnabled = true;
-
-        Image.Opacity = appHidden ? 0.5 : 1;
-
-        if (profileDisabled)
-        {
-            var disabledTooltip = overlayEnabled ?
-                "Profile is disabled. Global Layers can still work\nRight click to change" :
-                "Profile is completely disabled\nRight click to change";
-            IsDisabledButton.Visibility = Visibility.Visible;
-            IsDisabledButton.ToolTip = disabledTooltip;
-        }
-        else
-        {
-            IsDisabledButton.Visibility = Visibility.Collapsed;
-        }
-        
         RemoveButton.Visibility = Visibility.Visible;
     }
 
@@ -63,7 +55,7 @@ public sealed partial class Control_ProfileImage : IDisposable, IAsyncDisposable
         Application = application;
 
         DataContext = this;
-        
+
         InitializeComponent();
 
         _isGenericApplication = application is GenericApplication;
@@ -71,34 +63,55 @@ public sealed partial class Control_ProfileImage : IDisposable, IAsyncDisposable
         var profileDisabled = !application.Settings?.IsEnabled ?? false;
         var overlayEnabled = application.Settings?.IsOverlayEnabled ?? true;
 
-        Image.Opacity = appHidden ? 0.5 : 1;
-        ToolTip = application.Config.Name + " Settings\n\nRight click to enable/disable the profile";
+        RowBorder.Opacity = appHidden ? 0.5 : 1;
+        _baseToolTip = application.Config.Name + (appHidden ? " (hidden)" : "") + "\nRight-click for options";
 
         if (profileDisabled)
         {
-            var disabledTooltip = overlayEnabled ?
-                "Profile is disabled. Global Layers can still work\nRight click to change" :
-                "Profile is completely disabled\nRight click to change";
             IsDisabledButton.Visibility = Visibility.Visible;
-            IsDisabledButton.ToolTip = disabledTooltip;
+            IsDisabledButton.ToolTip = overlayEnabled
+                ? "Profile is turned off. Its global layers still run.\nRight-click to change"
+                : "Profile is completely turned off\nRight-click to change";
         }
         else
         {
             IsDisabledButton.Visibility = Visibility.Collapsed;
         }
+
+        ToolTip = _baseToolTip;
     }
 
-    private void ProfileImage_MouseDown(object? sender, MouseButtonEventArgs e)
+    public bool IsSelected
     {
-        if (e.ChangedButton == MouseButton.Left)
+        get => _isSelected;
+        set
         {
-            ProfileSelected?.Invoke(this, new ProfileEventArgs(Application));
+            _isSelected = value;
+            UpdateBackground();
         }
+    }
+
+    /// <summary>Icons only (compact sidebar) or icon plus name.</summary>
+    public void SetCompact(bool compact)
+    {
+        NameText.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void UpdateBackground()
+    {
+        RowBorder.Background = _isSelected ? SelectedBrush : _isHovered ? HoverBrush : Brushes.Transparent;
+    }
+
+    private void Row_MouseLeftButtonDown(object? sender, MouseButtonEventArgs e)
+    {
+        ProfileSelected?.Invoke(this, new ProfileEventArgs(Application));
     }
 
     private void Control_ProfileImage_OnMouseEnter(object sender, MouseEventArgs e)
     {
-        if (_isGenericApplication)
+        _isHovered = true;
+        UpdateBackground();
+        if (_isGenericApplication && NameText.Visibility == Visibility.Visible)
         {
             RemoveButton.Visibility = Visibility.Visible;
         }
@@ -106,65 +119,80 @@ public sealed partial class Control_ProfileImage : IDisposable, IAsyncDisposable
 
     private void Control_ProfileImage_OnMouseLeave(object sender, MouseEventArgs e)
     {
-        RemoveButton.Visibility = Visibility.Hidden;
+        _isHovered = false;
+        UpdateBackground();
+        RemoveButton.Visibility = Visibility.Collapsed;
     }
 
     private void RemoveButton_OnMouseDown(object sender, MouseButtonEventArgs e)
     {
+        e.Handled = true;
         ProfileRemoved?.Invoke(this, new ProfileEventArgs(Application));
     }
 
     public void Dispose()
     {
         Image.Source = null;
-        _profilesStack.FocusedAppChanged -= OnFocusedAppChanged;
+        if (_profilesStack != null)
+            _profilesStack.FocusedAppChanged -= OnFocusedAppChanged;
     }
 
     public async ValueTask DisposeAsync()
     {
         await Application.DisposeAsync();
     }
-    
-    private bool AppIsFocused => _lightingStateManager.ApplicationManager.GetCurrentProfile() == Application;
-    private bool OverlayIsEnabled => _lightingStateManager.ApplicationManager.OverlayActiveProfiles.Contains(Application.Config.ID);
-    
-    private Brush GetIndicatorBackground()
-    {
-        if (AppIsFocused)
-            return Brushes.Green;
-        if (OverlayIsEnabled)
-            return Brushes.RoyalBlue;
-        return Brushes.Transparent;
-    }
+
+    private bool AppIsActive => _lightingStateManager?.ApplicationManager.GetCurrentProfile() == Application;
+    private bool OverlayIsEnabled => _lightingStateManager?.ApplicationManager.OverlayActiveProfiles.Contains(Application.Config.ID) ?? false;
 
     private void Control_ProfileImage_OnLoaded(object sender, RoutedEventArgs e)
     {
+        if (_profilesStack == null || _lightingStateManager == null) return;
         _profilesStack.FocusedAppChanged += OnFocusedAppChanged;
         _lightingStateManager.ApplicationManager.OverlayProfilesChanged += ApplicationManagerOnOverlayProfilesChanged;
-        UpdateIndicatorBackground();
+        UpdateIndicator();
     }
 
     private void Control_ProfileImage_OnUnloaded(object sender, RoutedEventArgs e)
     {
+        if (_profilesStack == null || _lightingStateManager == null) return;
         _profilesStack.FocusedAppChanged -= OnFocusedAppChanged;
         _lightingStateManager.ApplicationManager.OverlayProfilesChanged -= ApplicationManagerOnOverlayProfilesChanged;
     }
 
     private void OnFocusedAppChanged(object? sender, FocusedAppChangedEventArgs e)
     {
-        UpdateIndicatorBackground();
+        UpdateIndicator();
     }
 
     private void ApplicationManagerOnOverlayProfilesChanged(object? sender, EventArgs e)
     {
-        UpdateIndicatorBackground();
+        UpdateIndicator();
     }
 
-    private void UpdateIndicatorBackground()
+    /// <summary>
+    /// Refreshes the coloured bar that shows which profile is lighting the keyboard.
+    /// Called on changes and by the sidebar's refresh timer, so it follows games starting and closing.
+    /// </summary>
+    public void UpdateIndicator()
     {
         Dispatcher.InvokeAsync(() =>
         {
-            FocusIndicator.Background = GetIndicatorBackground();
+            if (AppIsActive)
+            {
+                FocusIndicator.Background = ActiveBrush;
+                ToolTip = _baseToolTip + "\n\nLighting your keyboard right now";
+            }
+            else if (OverlayIsEnabled)
+            {
+                FocusIndicator.Background = OverlayBrush;
+                ToolTip = _baseToolTip + "\n\nIts global layers are running";
+            }
+            else
+            {
+                FocusIndicator.Background = Brushes.Transparent;
+                ToolTip = _baseToolTip;
+            }
         }, DispatcherPriority.DataBind);
     }
 }

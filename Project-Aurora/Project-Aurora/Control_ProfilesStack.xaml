@@ -6,33 +6,98 @@
              Loaded="Control_ProfilesStack_OnLoaded"
              Unloaded="Control_ProfilesStack_OnUnloaded"
              mc:Ignorable="d">
-    <Grid Width="56" Background="#3F000000" DockPanel.Dock="Left">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <ScrollViewer HorizontalAlignment="Left" Width="56" Height="Auto" UseLayoutRounding="False" CanContentScroll="True"
-                          PanningMode="VerticalOnly"
-                          HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="0,0,6,0">
-                <StackPanel x:Name="ProfilesStack" RenderTransformOrigin="0.5,0" MinHeight="542" MaxHeight="542" MinWidth="46" MaxWidth="46"
-                            HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,0,0,0">
-                    <StackPanel.ContextMenu>
-                        <ContextMenu x:Name="CmenuProfiles" Opened="ContextMenu_Opened" Closed="CmenuProfiles_OnClosed" ContextMenuOpening="cmenuProfiles_ContextMenuOpening">
-                            <MenuItem Header="Enabled" IsCheckable="True" IsChecked="{Binding Settings.IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                            <MenuItem Header="Global Layers Enabled" IsCheckable="True" IsChecked="{Binding Settings.IsOverlayEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                            <MenuItem Header="Hidden" IsCheckable="True" IsChecked="{Binding Settings.Hidden, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                      Checked="mbtnHidden_Checked" Unchecked="mbtnHidden_Checked"/>
-                        </ContextMenu>
-                    </StackPanel.ContextMenu>
-                </StackPanel>
-            </ScrollViewer>
-            <StackPanel Grid.Row="1" Orientation="Vertical" VerticalAlignment="Bottom" HorizontalAlignment="Center" Width="40">
-                <Separator />
-                <Image Name="ProfileHidden" MouseDown="HiddenProfile_MouseDown" Source="Resources/Not Visible.png"></Image>
-                <Image MouseDown="AddProfile_MouseDown" Source="Resources/addprofile_icon.png" ToolTip="Add a new Lighting Profile" VerticalAlignment="Bottom" HorizontalAlignment="Center" />
-                <Image Source="Resources/settings_icon.png" ToolTip="General Settings"
-                       MouseLeftButtonDown="DesktopControl_MouseLeftButtonDown" VerticalAlignment="Bottom" HorizontalAlignment="Center">
-                    <Image.ContextMenu>
+    <UserControl.Resources>
+        <Style x:Key="SectionHeader" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#99FFFFFF" />
+            <Setter Property="Margin" Value="12,12,8,4" />
+        </Style>
+        <Style x:Key="FooterButton" TargetType="Border">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#22FFFFFF" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid x:Name="RootGrid" Width="230" Background="#3F000000">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Search and collapse -->
+        <DockPanel Grid.Row="0" Margin="6,8,6,2">
+            <Border x:Name="CompactToggle" DockPanel.Dock="Right" Style="{StaticResource FooterButton}" Width="28" Height="28"
+                    MouseLeftButtonDown="CompactToggle_OnMouseLeftButtonDown" ToolTip="Collapse the sidebar">
+                <TextBlock x:Name="CompactToggleGlyph" Text="«" FontSize="16" Foreground="#CCFFFFFF"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-3,0,0" />
+            </Border>
+            <Grid x:Name="SearchArea" Margin="0,0,4,0">
+                <TextBox x:Name="SearchBox" Height="28" Padding="6,0" VerticalContentAlignment="Center"
+                         TextChanged="SearchBox_OnTextChanged" ToolTip="Search profiles (Esc clears)"
+                         KeyDown="SearchBox_OnKeyDown" />
+                <TextBlock x:Name="SearchPlaceholder" Text="Search profiles" IsHitTestVisible="False"
+                           Foreground="#77FFFFFF" VerticalAlignment="Center" Margin="10,0,0,0" />
+            </Grid>
+        </DockPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      PanningMode="VerticalOnly">
+            <StackPanel x:Name="ProfilesStack" Margin="0,0,0,8">
+                <StackPanel.ContextMenu>
+                    <ContextMenu x:Name="CmenuProfiles" Opened="ContextMenu_Opened" Closed="CmenuProfiles_OnClosed" ContextMenuOpening="cmenuProfiles_ContextMenuOpening">
+                        <MenuItem x:Name="PinMenuItem" Header="Pin to top" IsCheckable="True" Click="PinMenuItem_OnClick" />
+                        <Separator />
+                        <MenuItem Header="Enabled" IsCheckable="True" IsChecked="{Binding Settings.IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <MenuItem Header="Global Layers Enabled" IsCheckable="True" IsChecked="{Binding Settings.IsOverlayEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <MenuItem Header="Hidden" IsCheckable="True" IsChecked="{Binding Settings.Hidden, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                  Checked="mbtnHidden_Checked" Unchecked="mbtnHidden_Checked"/>
+                    </ContextMenu>
+                </StackPanel.ContextMenu>
+
+                <TextBlock x:Name="PinnedHeader" Text="PINNED" Style="{StaticResource SectionHeader}" />
+                <StackPanel x:Name="PinnedPanel" />
+
+                <TextBlock x:Name="AppsHeader" Text="APPS &amp; INTEGRATIONS" Style="{StaticResource SectionHeader}" />
+                <StackPanel x:Name="AppsPanel" />
+
+                <Border x:Name="OtherHeader" Background="Transparent" Cursor="Hand"
+                        MouseLeftButtonDown="OtherHeader_OnMouseLeftButtonDown"
+                        ToolTip="Show or hide the other bundled game profiles">
+                    <TextBlock x:Name="OtherHeaderText" Text="▸ OTHER GAMES" Style="{StaticResource SectionHeader}" />
+                </Border>
+                <StackPanel x:Name="OtherPanel" Visibility="Collapsed" />
+
+                <TextBlock x:Name="NoResultsText" Text="No profiles match" Visibility="Collapsed"
+                           Foreground="#99FFFFFF" Margin="12,12,8,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer: hidden profiles, add profile, settings -->
+        <Border Grid.Row="2" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="4">
+            <WrapPanel HorizontalAlignment="Center">
+                <Border Style="{StaticResource FooterButton}" MouseLeftButtonDown="HiddenProfile_MouseDown"
+                        ToolTip="Show or hide hidden profiles">
+                    <Image Name="ProfileHidden" Source="Resources/Not Visible.png" Width="22" Height="22" />
+                </Border>
+                <Border Style="{StaticResource FooterButton}" MouseLeftButtonDown="AddProfile_MouseDown"
+                        ToolTip="Add a profile for any program">
+                    <Image Source="Resources/addprofile_icon.png" Width="24" Height="24" />
+                </Border>
+                <Border Style="{StaticResource FooterButton}" MouseLeftButtonDown="DesktopControl_MouseLeftButtonDown"
+                        ToolTip="Settings">
+                    <Image Source="Resources/settings_icon.png" Width="24" Height="24" />
+                    <Border.ContextMenu>
                         <ContextMenu Background="#FF181818" HorizontalContentAlignment="Center">
                             <ContextMenu.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -42,8 +107,9 @@
                             <MenuItem Header="Open Bitmap Window" Click="cmbtnOpenBitmapWindow_Clicked" Foreground="White"/>
                             <MenuItem Header="Open GSI/HTTP Window" Click="cmbtnOpenHttpDebugWindow_Clicked" Foreground="White"/>
                         </ContextMenu>
-                    </Image.ContextMenu>
-                </Image>
-            </StackPanel>
-        </Grid>
+                    </Border.ContextMenu>
+                </Border>
+            </WrapPanel>
+        </Border>
+    </Grid>
 </UserControl>

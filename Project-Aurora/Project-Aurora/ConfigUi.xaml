@@ -33,7 +33,7 @@
         <Grid Width="Auto" Height="25" Background="#10000000" DockPanel.Dock="Top">
             <TextBlock Name="WindowTitle" Margin="12, 2" Text="Aurora-RGB" Focusable="False"/>
         </Grid>
-        <Grid Name="ProfileStackGrid" HorizontalAlignment="Left" Width="56" Background="#3F000000" DockPanel.Dock="Left" />
+        <Grid Name="ProfileStackGrid" HorizontalAlignment="Left" Background="#3F000000" DockPanel.Dock="Left" />
 
         <Grid x:Name="gridManagers" Margin="5,5,0,5" HorizontalAlignment="Left" Width="200" DockPanel.Dock="Left">
             <StackPanel x:Name="stackPanelManagers">
