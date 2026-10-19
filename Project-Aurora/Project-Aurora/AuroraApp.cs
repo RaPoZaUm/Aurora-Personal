@@ -134,7 +134,7 @@ public sealed class AuroraApp : IDisposable
         try
         {
             // Give Windows and G HUB a moment to settle after unlocking.
-            await Task.Delay(TimeSpan.FromSeconds(8));
+            await Task.Delay(TimeSpan.FromSeconds(5));
             Global.logger.Information("Session unlocked, restarting devices (a fresh device process reliably reconnects the Logitech SDK)");
             await ControlInterface.RestartDevices();
         }

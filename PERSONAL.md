@@ -9,7 +9,7 @@ A trimmed copy of [Aurora RGB](https://github.com/Aurora-RGB/Aurora) (MIT licens
 - **Fix: keyboard after unlocking.** Upstream shut the Logitech keyboard down on lock but then skipped reconnecting on unlock, because it checked "is it connected?" right after disconnecting it. The unlock handler now reconnects it about 4 seconds after unlocking.
 - **Kept as-is:** every game/app profile, hardware sensors, audio visualizer, media info, Razer Chroma and iCUE game-lighting emulation, Logitech Lightsync.
 - **Build:** `.github/workflows/personal-build.yml` builds on GitHub's Windows machines and publishes the installer under Releases.
-- **Restart devices:** the ↻ button at the bottom of the sidebar (also the tray menu and Settings → Devices) reconnects the keyboard. "Restart devices automatically a few seconds after unlocking Windows" (Settings → Devices, on by default) does it 8 seconds after every unlock, as a fallback for when the keyboard's own reconnect doesn't bring the lighting back.
+- **Restart devices:** the ↻ button at the bottom of the sidebar (also the tray menu and Settings → Devices) reconnects the keyboard. "Restart devices automatically a few seconds after unlocking Windows" (Settings → Devices, on by default) does it 5 seconds after every unlock. It is the only reconnect after unlocking: logs showed that re-initialising Logitech's SDK inside the running device process finds the keyboard but doesn't reliably bring the lighting back, while a fresh process does.
 
 ## Interface redesign (ui-refresh branch)
 
