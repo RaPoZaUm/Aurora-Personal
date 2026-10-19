@@ -8,6 +8,9 @@ namespace AuroraDeviceManager.Devices.RGBNet.Implementations;
 public sealed class LogitechRgbNetDevice() : RgbNetDevice(true)
 {
     private bool _sdkDetectedOff;
+    // Set when we shut the keyboard down because the session was locked,
+    // so unlocking knows it should bring it back.
+    private bool _shutdownForLock;
 
     protected override IRGBDeviceProvider Provider => LogitechDeviceProvider.Instance;
 
@@ -40,6 +43,8 @@ public sealed class LogitechRgbNetDevice() : RgbNetDevice(true)
 
     protected override void OnInitialized()
     {
+        // Remove first so re-initializing after an unlock never subscribes twice.
+        SystemEvents.SessionSwitch -= SystemEventsOnSessionSwitch;
         SystemEvents.SessionSwitch += SystemEventsOnSessionSwitch;
     }
 
@@ -54,21 +59,37 @@ public sealed class LogitechRgbNetDevice() : RgbNetDevice(true)
 
     private async void SystemEventsOnSessionSwitch(object? sender, SessionSwitchEventArgs e)
     {
-        if (!IsInitialized)
-            return;
-        
-        switch (e.Reason)
+        try
         {
-            case SessionSwitchReason.SessionLock:
-            case SessionSwitchReason.SessionLogoff:
-                await Shutdown();
-                SystemEvents.SessionSwitch += SystemEventsOnSessionSwitch;
-                break;
-            case SessionSwitchReason.SessionLogon:
-            case SessionSwitchReason.SessionUnlock:
-                await Task.Delay(TimeSpan.FromSeconds(4));
-                await Initialize();
-                break;
+            switch (e.Reason)
+            {
+                case SessionSwitchReason.SessionLock:
+                case SessionSwitchReason.SessionLogoff:
+                    if (!IsInitialized)
+                        return;
+                    _shutdownForLock = true;
+                    await Shutdown();
+                    // OnShutdown unsubscribed us; keep listening so we see the unlock.
+                    SystemEvents.SessionSwitch -= SystemEventsOnSessionSwitch;
+                    SystemEvents.SessionSwitch += SystemEventsOnSessionSwitch;
+                    break;
+                case SessionSwitchReason.SessionLogon:
+                case SessionSwitchReason.SessionUnlock:
+                    // Upstream bug: this used to return early when !IsInitialized,
+                    // which is always the case after the lock shutdown above,
+                    // so the keyboard never came back after unlocking.
+                    if (!_shutdownForLock || IsInitialized)
+                        return;
+                    _shutdownForLock = false;
+                    await Task.Delay(TimeSpan.FromSeconds(4));
+                    Global.Logger.Information("Session unlocked, reconnecting {DeviceName}", DeviceName);
+                    await Initialize();
+                    break;
+            }
+        }
+        catch (Exception exception)
+        {
+            Global.Logger.Error(exception, "{DeviceName} failed to handle session change {Reason}", DeviceName, e.Reason);
         }
     }
 
