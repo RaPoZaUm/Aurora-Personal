@@ -13,6 +13,14 @@
             <Setter Property="Foreground" Value="#99FFFFFF" />
             <Setter Property="Margin" Value="12,12,8,4" />
         </Style>
+        <Style x:Key="SelectAllLink" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="#AA8FB8FF" />
+            <Setter Property="Margin" Value="8,12,12,4" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Setter Property="ToolTip" Value="Tick every profile in this section (click again to untick)" />
+        </Style>
         <Style x:Key="FooterButton" TargetType="Border">
             <Setter Property="Width" Value="34" />
             <Setter Property="Height" Value="34" />
@@ -42,6 +50,11 @@
                 <TextBlock x:Name="CompactToggleGlyph" Text="«" FontSize="16" Foreground="#CCFFFFFF"
                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-3,0,0" />
             </Border>
+            <Border x:Name="EditToggle" DockPanel.Dock="Right" Style="{StaticResource FooterButton}" Width="44" Height="28"
+                    MouseLeftButtonDown="EditToggle_OnMouseLeftButtonDown" ToolTip="Select several profiles to hide, turn off or delete">
+                <TextBlock x:Name="EditToggleText" Text="Edit" FontSize="12" Foreground="#CCFFFFFF"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
             <Grid x:Name="SearchArea" Margin="0,0,4,0">
                 <TextBox x:Name="SearchBox" Height="28" Padding="6,0" VerticalContentAlignment="Center"
                          TextChanged="SearchBox_OnTextChanged" ToolTip="Search profiles (Esc clears)"
@@ -57,6 +70,8 @@
                 <StackPanel.ContextMenu>
                     <ContextMenu x:Name="CmenuProfiles" Opened="ContextMenu_Opened" Closed="CmenuProfiles_OnClosed" ContextMenuOpening="cmenuProfiles_ContextMenuOpening">
                         <MenuItem x:Name="PinMenuItem" Header="Pin to top" IsCheckable="True" Click="PinMenuItem_OnClick" />
+                        <MenuItem x:Name="RenameMenuItem" Header="Rename…" Click="RenameMenuItem_OnClick" />
+                        <MenuItem x:Name="ChangeIconMenuItem" Header="Change icon…" Click="ChangeIconMenuItem_OnClick" />
                         <Separator />
                         <MenuItem Header="Enabled" IsCheckable="True" IsChecked="{Binding Settings.IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                         <MenuItem Header="Global Layers Enabled" IsCheckable="True" IsChecked="{Binding Settings.IsOverlayEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
@@ -65,17 +80,32 @@
                     </ContextMenu>
                 </StackPanel.ContextMenu>
 
-                <TextBlock x:Name="PinnedHeader" Text="PINNED" Style="{StaticResource SectionHeader}" />
+                <!-- Desktop is the main profile and always comes first. -->
+                <StackPanel x:Name="TopPanel" Margin="0,8,0,0" />
+
+                <DockPanel x:Name="PinnedHeaderRow">
+                    <TextBlock x:Name="PinnedSelectAll" DockPanel.Dock="Right" Text="Select all" Style="{StaticResource SelectAllLink}"
+                               MouseLeftButtonDown="SelectAll_OnMouseLeftButtonDown" />
+                    <TextBlock x:Name="PinnedHeader" Text="PINNED" Style="{StaticResource SectionHeader}" />
+                </DockPanel>
                 <StackPanel x:Name="PinnedPanel" />
 
-                <TextBlock x:Name="AppsHeader" Text="APPS &amp; INTEGRATIONS" Style="{StaticResource SectionHeader}" />
+                <DockPanel x:Name="AppsHeaderRow">
+                    <TextBlock x:Name="AppsSelectAll" DockPanel.Dock="Right" Text="Select all" Style="{StaticResource SelectAllLink}"
+                               MouseLeftButtonDown="SelectAll_OnMouseLeftButtonDown" />
+                    <TextBlock x:Name="AppsHeader" Text="APPS &amp; INTEGRATIONS" Style="{StaticResource SectionHeader}" />
+                </DockPanel>
                 <StackPanel x:Name="AppsPanel" />
 
-                <Border x:Name="OtherHeader" Background="Transparent" Cursor="Hand"
-                        MouseLeftButtonDown="OtherHeader_OnMouseLeftButtonDown"
-                        ToolTip="Show or hide the other bundled game profiles">
-                    <TextBlock x:Name="OtherHeaderText" Text="▸ OTHER GAMES" Style="{StaticResource SectionHeader}" />
-                </Border>
+                <DockPanel x:Name="OtherHeaderRow">
+                    <TextBlock x:Name="OtherSelectAll" DockPanel.Dock="Right" Text="Select all" Style="{StaticResource SelectAllLink}"
+                               MouseLeftButtonDown="SelectAll_OnMouseLeftButtonDown" />
+                    <Border x:Name="OtherHeader" Background="Transparent" Cursor="Hand"
+                            MouseLeftButtonDown="OtherHeader_OnMouseLeftButtonDown"
+                            ToolTip="Show or hide the other bundled game profiles">
+                        <TextBlock x:Name="OtherHeaderText" Text="▸ OTHER GAMES" Style="{StaticResource SectionHeader}" />
+                    </Border>
+                </DockPanel>
                 <StackPanel x:Name="OtherPanel" Visibility="Collapsed" />
 
                 <TextBlock x:Name="NoResultsText" Text="No profiles match" Visibility="Collapsed"
@@ -84,7 +114,25 @@
         </ScrollViewer>
 
         <!-- Footer: hidden profiles, add profile, settings -->
-        <Border Grid.Row="2" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="4">
+        <!-- Edit mode actions -->
+        <Border x:Name="EditBar" Grid.Row="2" Visibility="Collapsed" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="6">
+            <StackPanel>
+                <TextBlock x:Name="EditCountText" Text="Tick profiles to change them" Foreground="#CCFFFFFF"
+                           TextWrapping="Wrap" Margin="2,0,0,6" />
+                <UniformGrid Columns="2">
+                    <Button x:Name="HideButton" Content="Hide" Height="28" Margin="2" Click="EditHide_OnClick"
+                            ToolTip="Hide from this list. The lighting still works when the game runs." />
+                    <Button x:Name="UnhideButton" Content="Unhide" Height="28" Margin="2" Click="EditUnhide_OnClick" />
+                    <Button x:Name="TurnOffButton" Content="Turn off" Height="28" Margin="2" Click="EditTurnOff_OnClick"
+                            ToolTip="Stop these profiles (and their global layers) from lighting the keyboard" />
+                    <Button x:Name="TurnOnButton" Content="Turn on" Height="28" Margin="2" Click="EditTurnOn_OnClick" />
+                </UniformGrid>
+                <Button x:Name="DeleteButton" Content="Delete" Height="28" Margin="2,4,2,2" Click="EditDelete_OnClick"
+                        ToolTip="Only profiles you added yourself can be deleted. Built-in ones can be hidden." />
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="FooterBar" Grid.Row="2" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="4">
             <WrapPanel HorizontalAlignment="Center">
                 <Border Style="{StaticResource FooterButton}" MouseLeftButtonDown="HiddenProfile_MouseDown"
                         ToolTip="Show or hide hidden profiles">

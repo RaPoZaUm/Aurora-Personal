@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using AuroraRgb.EffectsEngine;
 using AuroraRgb.Profiles.Dota_2;
 using AuroraRgb.Profiles.Generic_Application;
+using AuroraRgb.Utils;
 using Application = AuroraRgb.Profiles.Application;
 using EventArgs = System.EventArgs;
 
@@ -33,9 +34,31 @@ public sealed partial class Control_ProfileImage : IDisposable, IAsyncDisposable
     private readonly string _baseToolTip = "";
     private bool _isSelected;
     private bool _isHovered;
+    private bool _editMode;
 
     public event EventHandler<ProfileEventArgs>? ProfileSelected;
     public event EventHandler<ProfileEventArgs>? ProfileRemoved;
+    public event EventHandler? CheckedChanged;
+
+    /// <summary>False for rows that edit mode must not touch (Desktop).</summary>
+    public bool Selectable { get; set; } = true;
+
+    public bool IsChecked => SelectBox.IsChecked == true;
+
+    public void SetChecked(bool value)
+    {
+        if (!_editMode || !Selectable) return;
+        SelectBox.IsChecked = value;
+        CheckedChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SetEditMode(bool editMode)
+    {
+        _editMode = editMode;
+        SelectBox.IsChecked = false;
+        SelectBox.Visibility = editMode && Selectable ? Visibility.Visible : Visibility.Collapsed;
+        if (editMode) RemoveButton.Visibility = Visibility.Collapsed;
+    }
 
     public Application Application { get; }
 
@@ -58,13 +81,14 @@ public sealed partial class Control_ProfileImage : IDisposable, IAsyncDisposable
 
         InitializeComponent();
 
+        NameText.Text = ProfileDisplayNames.Get(application);
         _isGenericApplication = application is GenericApplication;
         var appHidden = application.Settings?.Hidden ?? false;
         var profileDisabled = !application.Settings?.IsEnabled ?? false;
         var overlayEnabled = application.Settings?.IsOverlayEnabled ?? true;
 
         RowBorder.Opacity = appHidden ? 0.5 : 1;
-        _baseToolTip = application.Config.Name + (appHidden ? " (hidden)" : "") + "\nRight-click for options";
+        _baseToolTip = NameText.Text + (appHidden ? " (hidden)" : "") + "\nRight-click for options";
 
         if (profileDisabled)
         {
@@ -104,6 +128,11 @@ public sealed partial class Control_ProfileImage : IDisposable, IAsyncDisposable
 
     private void Row_MouseLeftButtonDown(object? sender, MouseButtonEventArgs e)
     {
+        if (_editMode)
+        {
+            SetChecked(!IsChecked);
+            return;
+        }
         ProfileSelected?.Invoke(this, new ProfileEventArgs(Application));
     }
 
@@ -111,7 +140,7 @@ public sealed partial class Control_ProfileImage : IDisposable, IAsyncDisposable
     {
         _isHovered = true;
         UpdateBackground();
-        if (_isGenericApplication && NameText.Visibility == Visibility.Visible)
+        if (_isGenericApplication && !_editMode && NameText.Visibility == Visibility.Visible)
         {
             RemoveButton.Visibility = Visibility.Visible;
         }

@@ -16,6 +16,7 @@ using AuroraRgb.Modules.GameStateListen;
 using AuroraRgb.Profiles.Generic_Application;
 using AuroraRgb.Settings;
 using AuroraRgb.Settings.Controls;
+using AuroraRgb.Utils;
 using Application = AuroraRgb.Profiles.Application;
 using Image = System.Windows.Controls.Image;
 using Path = System.IO.Path;
@@ -43,16 +44,20 @@ public partial class Control_ProfilesStack
 
     private CancellationTokenSource _generateStackCancelSource = new();
 
+    // The main profile, always first and never touched by edit mode.
+    private const string DesktopId = "desktop";
+
     // Sidebar sections. Profiles not pinned and not an app/integration go under "Other games".
     private static readonly HashSet<string> AppProfileIds =
     [
-        "desktop", "games", "chroma", "logitech", "icue", "discord", "ObsStudio"
+        "games", "chroma", "logitech", "icue", "discord", "ObsStudio"
     ];
 
     // Bundled profiles for games that are installed on this PC. Used once, to seed the pinned list.
     private static readonly string[] DefaultPinnedIds = ["dota2", "Dishonored"];
 
     private bool _otherExpanded;
+    private bool _editMode;
     private Application? _selectedApplication;
     private readonly DispatcherTimer _activeRefreshTimer = new() { Interval = TimeSpan.FromSeconds(1) };
 
@@ -81,13 +86,15 @@ public partial class Control_ProfilesStack
     }
 
     private IEnumerable<Control_ProfileImage> AllRows() =>
-        PinnedPanel.Children.OfType<Control_ProfileImage>()
+        TopPanel.Children.OfType<Control_ProfileImage>()
+            .Concat(PinnedPanel.Children.OfType<Control_ProfileImage>())
             .Concat(AppsPanel.Children.OfType<Control_ProfileImage>())
             .Concat(OtherPanel.Children.OfType<Control_ProfileImage>());
 
     private StackPanel SectionFor(Application application)
     {
         var id = application.Config.ID;
+        if (id == DesktopId) return TopPanel;
         if (Global.Configuration.PinnedProfiles?.Contains(id) ?? false) return PinnedPanel;
         return AppProfileIds.Contains(id) ? AppsPanel : OtherPanel;
     }
@@ -120,11 +127,12 @@ public partial class Control_ProfilesStack
         var anyVisible = false;
         foreach (var row in AllRows())
         {
-            var hidden = row.Application.Settings?.Hidden ?? false;
+            var hidden = (row.Application.Settings?.Hidden ?? false) && row.Application.Config.ID != DesktopId;
             var matches = !searching ||
+                          ProfileDisplayNames.Get(row.Application).Contains(query, StringComparison.OrdinalIgnoreCase) ||
                           row.Application.Config.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                           row.Application.Config.ID.Contains(query, StringComparison.OrdinalIgnoreCase);
-            var visible = (!hidden || ShowHidden) && matches;
+            var visible = (!hidden || ShowHidden || _editMode) && matches;
             row.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             anyVisible |= visible;
         }
@@ -132,23 +140,194 @@ public partial class Control_ProfilesStack
         static bool HasVisible(Panel panel) =>
             panel.Children.OfType<UIElement>().Any(c => c.Visibility == Visibility.Visible);
 
-        PinnedHeader.Visibility = HasVisible(PinnedPanel) ? Visibility.Visible : Visibility.Collapsed;
-        AppsHeader.Visibility = HasVisible(AppsPanel) ? Visibility.Visible : Visibility.Collapsed;
+        PinnedHeaderRow.Visibility = HasVisible(PinnedPanel) ? Visibility.Visible : Visibility.Collapsed;
+        AppsHeaderRow.Visibility = HasVisible(AppsPanel) ? Visibility.Visible : Visibility.Collapsed;
 
         var otherCount = OtherPanel.Children.OfType<UIElement>().Count(c => c.Visibility == Visibility.Visible);
         var otherOpen = _otherExpanded || searching;
         OtherPanel.Visibility = otherOpen ? Visibility.Visible : Visibility.Collapsed;
-        OtherHeader.Visibility = otherCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+        OtherHeaderRow.Visibility = otherCount > 0 ? Visibility.Visible : Visibility.Collapsed;
         var arrow = otherOpen ? "▾" : "▸";
         OtherHeaderText.Text = Global.Configuration.ProfileSidebarCompact ? arrow : $"{arrow} OTHER GAMES ({otherCount})";
 
         NoResultsText.Visibility = searching && !anyVisible ? Visibility.Visible : Visibility.Collapsed;
+
+        var linkVisibility = _editMode ? Visibility.Visible : Visibility.Collapsed;
+        PinnedSelectAll.Visibility = AppsSelectAll.Visibility = linkVisibility;
+        OtherSelectAll.Visibility = _editMode && otherOpen ? Visibility.Visible : Visibility.Collapsed;
+        UpdateEditBar();
+    }
+
+    // ---------- Edit mode ----------
+
+    private void EditToggle_OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e) => SetEditMode(!_editMode);
+
+    private void SetEditMode(bool editMode)
+    {
+        _editMode = editMode;
+        EditToggleText.Text = editMode ? "Done" : "Edit";
+        EditBar.Visibility = editMode ? Visibility.Visible : Visibility.Collapsed;
+        FooterBar.Visibility = editMode ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var row in AllRows())
+            row.SetEditMode(editMode);
+        ApplyFilter();
+    }
+
+    private List<Control_ProfileImage> CheckedRows() => AllRows().Where(r => r.IsChecked).ToList();
+
+    private void UpdateEditBar()
+    {
+        if (!_editMode) return;
+        var rows = CheckedRows();
+        var custom = rows.Count(r => r.Application is GenericApplication);
+        var any = rows.Count > 0;
+
+        EditCountText.Text = any ? $"{rows.Count} selected" : "Tick profiles to change them";
+        HideButton.IsEnabled = UnhideButton.IsEnabled = TurnOffButton.IsEnabled = TurnOnButton.IsEnabled = any;
+        DeleteButton.IsEnabled = custom > 0;
+        DeleteButton.Content = custom switch
+        {
+            0 => "Delete (your own profiles only)",
+            1 => "Delete 1 profile you added",
+            _ => $"Delete {custom} profiles you added",
+        };
+    }
+
+    private void SelectAll_OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        var panel = sender == PinnedSelectAll ? PinnedPanel : sender == AppsSelectAll ? AppsPanel : OtherPanel;
+        var rows = panel.Children.OfType<Control_ProfileImage>()
+            .Where(r => r.Visibility == Visibility.Visible && r.Selectable)
+            .ToList();
+        var check = !rows.All(r => r.IsChecked);
+        foreach (var row in rows)
+            row.SetChecked(check);
+        e.Handled = true;
+    }
+
+    private async Task ApplyToChecked(Action<ApplicationSettings> change)
+    {
+        foreach (var row in CheckedRows())
+        {
+            if (row.Application.Settings is { } settings)
+                change(settings);
+        }
+        await GenerateProfileStack();
+    }
+
+    private async void EditHide_OnClick(object sender, RoutedEventArgs e) => await ApplyToChecked(s => s.Hidden = true);
+    private async void EditUnhide_OnClick(object sender, RoutedEventArgs e) => await ApplyToChecked(s => s.Hidden = false);
+
+    private async void EditTurnOff_OnClick(object sender, RoutedEventArgs e) => await ApplyToChecked(s =>
+    {
+        s.IsEnabled = false;
+        s.IsOverlayEnabled = false;
+    });
+
+    private async void EditTurnOn_OnClick(object sender, RoutedEventArgs e) => await ApplyToChecked(s =>
+    {
+        s.IsEnabled = true;
+        s.IsOverlayEnabled = true;
+    });
+
+    private async void EditDelete_OnClick(object sender, RoutedEventArgs e)
+    {
+        var apps = CheckedRows().Select(r => r.Application).OfType<GenericApplication>().ToList();
+        if (apps.Count == 0) return;
+
+        var names = string.Join("\n", apps.Select(a => "  • " + ProfileDisplayNames.Get(a)));
+        var skipped = CheckedRows().Count - apps.Count;
+        var note = skipped > 0 ? $"\n\n{skipped} built-in profile(s) you ticked will be kept; use Hide for those." : "";
+        var confirmed = MessageBox.Show(
+            $"Delete these profiles and all their layers?\n\n{names}{note}\n\nThis can't be undone.",
+            "Delete profiles", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        if (!confirmed) return;
+
+        var lightingStateManager = await _lightingStateManager;
+        var deletedSelected = false;
+        foreach (var app in apps)
+        {
+            var id = app.Config.ID;
+            deletedSelected |= _selectedApplication == app;
+            lightingStateManager.ApplicationManager.RemoveGenericProfile(id);
+            Global.Configuration.PinnedProfiles?.Remove(id);
+            Global.Configuration.ProfileDisplayNames.Remove(id);
+        }
+        await ConfigManager.SaveAsync(Global.Configuration);
+
+        if (deletedSelected && lightingStateManager.ApplicationManager.Events.TryGetValue(DesktopId, out var desktop) &&
+            desktop is Application desktopApp)
+        {
+            FocusApplication(desktopApp);
+        }
+        await GenerateProfileStack();
+    }
+
+    // ---------- Rename and icon ----------
+
+    private async void RenameMenuItem_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (CmenuProfiles.DataContext is not Application application) return;
+
+        var name = Window_TextPrompt.Ask(Window.GetWindow(this), "Rename profile",
+            "Name shown in the sidebar (leave empty to go back to the default):", ProfileDisplayNames.Get(application));
+        if (name == null) return;
+
+        var id = application.Config.ID;
+        if (string.IsNullOrWhiteSpace(name))
+            Global.Configuration.ProfileDisplayNames.Remove(id);
+        else
+            Global.Configuration.ProfileDisplayNames[id] = name.Trim();
+
+        await ConfigManager.SaveAsync(Global.Configuration);
+        await GenerateProfileStack();
+    }
+
+    private async void ChangeIconMenuItem_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (CmenuProfiles.DataContext is not GenericApplication application) return;
+
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Choose an icon (an image, or the game's .exe to use its icon)",
+            Filter = "Images and programs|*.png;*.jpg;*.jpeg;*.bmp;*.ico;*.exe|All files|*.*",
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+
+        try
+        {
+            var folder = application.GetProfileFolderPath();
+            Directory.CreateDirectory(folder);
+            var target = Path.Combine(folder, "icon.png");
+            var extension = Path.GetExtension(dialog.FileName).ToLowerInvariant();
+
+            using (var bitmap = extension switch
+                   {
+                       ".exe" => (Icon.ExtractAssociatedIcon(dialog.FileName) ?? throw new InvalidOperationException("That program has no icon.")).ToBitmap(),
+                       ".ico" => new Icon(dialog.FileName, 256, 256).ToBitmap(),
+                       _ => new Bitmap(dialog.FileName),
+                   })
+            {
+                bitmap.Save(target, ImageFormat.Png);
+            }
+
+            application.ResetIcon();
+            await GenerateProfileStack();
+        }
+        catch (Exception exc)
+        {
+            Global.logger.Error(exc, "Could not set profile icon");
+            MessageBox.Show("Couldn't use that file as an icon.\n\n" + exc.Message, "Change icon");
+        }
     }
 
     private void ApplyCompact(bool compact)
     {
         RootGrid.Width = compact ? 56 : 230;
         SearchArea.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        EditToggle.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        if (compact && _editMode)
+            SetEditMode(false);
         CompactToggleGlyph.Text = compact ? "»" : "«";
         CompactToggle.ToolTip = compact ? "Expand the sidebar" : "Collapse the sidebar";
         DockPanel.SetDock(CompactToggle, compact ? Dock.Top : Dock.Right);
@@ -226,6 +405,7 @@ public partial class Control_ProfilesStack
         var cancellationToken = newCancelSource.Token;
         _generateStackCancelSource = newCancelSource;
         
+        TopPanel.Children.Clear();
         PinnedPanel.Children.Clear();
         AppsPanel.Children.Clear();
         OtherPanel.Children.Clear();
@@ -254,7 +434,10 @@ public partial class Control_ProfilesStack
         {
             var lightingStateManager = await _lightingStateManager;
             var profileImage = CreateApplication(focusedKey, application, lightingStateManager);
+            profileImage.Selectable = application.Config.ID != DesktopId;
             profileImage.SetCompact(Global.Configuration.ProfileSidebarCompact);
+            profileImage.SetEditMode(_editMode);
+            profileImage.CheckedChanged += (_, _) => UpdateEditBar();
             profileImage.IsSelected = _selectedApplication != null
                 ? _selectedApplication == application
                 : application.Config.ID.Equals(focusedKey);
@@ -300,7 +483,7 @@ public partial class Control_ProfilesStack
 
         var lightingStateManager = await _lightingStateManager;
         if (!lightingStateManager.ApplicationManager.Events.TryGetValue(name, out var value)) return;
-        var applicationName = value.Config.ProcessNames[0];
+        var applicationName = ProfileDisplayNames.Get(value);
 
         var cancelled = MessageBox.Show(
             $"Are you sure you want to delete profile for {applicationName}?", "Remove Profile",
@@ -341,6 +524,9 @@ public partial class Control_ProfilesStack
         }
 
         ico.Dispose();
+
+        var pinned = Global.Configuration.PinnedProfiles ??= [];
+        if (!pinned.Contains(filename)) pinned.Add(filename);
 
         await lightingStateManager.ApplicationManager.RegisterEvent(genAppPm);
         await ConfigManager.SaveAsync(Global.Configuration);
@@ -389,6 +575,8 @@ public partial class Control_ProfilesStack
 
         context.DataContext = img.Application;
         PinMenuItem.IsChecked = Global.Configuration.PinnedProfiles?.Contains(img.Application.Config.ID) ?? false;
+        PinMenuItem.Visibility = img.Application.Config.ID == DesktopId ? Visibility.Collapsed : Visibility.Visible;
+        ChangeIconMenuItem.Visibility = img.Application is GenericApplication ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void cmbtnOpenBitmapWindow_Clicked(object? sender, RoutedEventArgs e) => Window_BitmapView.Open();
@@ -417,7 +605,7 @@ public partial class Control_ProfilesStack
     private void ProfileImage_MouseDown(object? sender, MouseButtonEventArgs? e)
     {
         if (sender is not Control_ProfileImage appControl) return;
-        if (e.RightButton != MouseButtonState.Pressed) return;
+        if (e?.RightButton != MouseButtonState.Pressed || _editMode) return;
         CmenuProfiles.PlacementTarget = appControl;
         CmenuProfiles.IsOpen = true;
     }

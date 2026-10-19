@@ -207,6 +207,9 @@ public class Configuration : INotifyPropertyChanged, IAuroraConfig
     /// </summary>
     public List<string>? PinnedProfiles { get; set; }
 
+    /// <summary>Names you gave profiles in the sidebar (profile ID to name).</summary>
+    public Dictionary<string, string> ProfileDisplayNames { get; set; } = new();
+
     /// <summary>Sidebar shows icons only.</summary>
     public bool ProfileSidebarCompact { get; set; }
 

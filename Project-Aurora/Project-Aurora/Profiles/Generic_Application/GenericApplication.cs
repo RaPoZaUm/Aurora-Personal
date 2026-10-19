@@ -68,6 +68,9 @@ public class GenericApplication : Application
         }
     }
 
+    /// <summary>Forget the cached icon so a new icon.png is picked up.</summary>
+    public void ResetIcon() => icon = null;
+
     public override string GetProfileFolderPath()
     {
         return Path.Combine(Global.AppDataDirectory, "AdditionalProfiles", Config.ID);
