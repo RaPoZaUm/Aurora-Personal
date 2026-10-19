@@ -58,12 +58,6 @@ public partial class Control_Settings
         e.Handled = true;
     }
 
-    private async void updates_check_Click(object? sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded) return;
-        await UpdateModule.CheckUpdate();
-    }
-
     private void btnShowLogsFolder_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is Button)

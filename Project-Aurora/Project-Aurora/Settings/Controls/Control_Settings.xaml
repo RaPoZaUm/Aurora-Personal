@@ -13,32 +13,19 @@
              MinHeight="300" MinWidth="850">
 
     <TabControl Margin="0,7,0,0" DataContext="{x:Static auroraRgb:Global.Configuration}">
-        <TabItem x:Name="DevicesAndWrappersTab" Header="Devices &amp; Integrations" />
-        <TabItem Name="DeviceManagerTab" Header="Device Manager" />
-        <TabItem Name="RemapDevicesTab" Header="Remap Devices" />
-        <TabItem Header="General Settings">
+        <TabItem Header="General">
             <controls:Control_SettingsGeneral />
         </TabItem>
-        <TabItem Name="PluginsTab" Header="Plugin Management" />
+        <TabItem Name="DeviceManagerTab" Header="Devices" />
+        <TabItem x:Name="DevicesAndWrappersTab" Header="Layouts &amp; Game Integrations" />
+        <TabItem Name="PluginsTab" Header="Modules &amp; Sensors" />
+        <TabItem Name="RemapDevicesTab" Header="Key Mapping" />
         <TabItem Name="AdvancedTab" Header="Advanced" />
-        <TabItem Header="Updates">
-            <StackPanel Orientation="Vertical">
-                <TextBlock HorizontalAlignment="Left" Margin="10,10,0,0" TextWrapping="Wrap" VerticalAlignment="Top"><Run Text="You can view all changelogs on Github "/>
-                    <Hyperlink NavigateUri="https://github.com/Aurora-RGB/Aurora/releases" RequestNavigate="Hyperlink_RequestNavigate"><Run Text="here"/></Hyperlink><Run Text="."/>
-                </TextBlock>
-                <Button Content="Check for Updates" HorizontalAlignment="Left" Margin="10,10,0,0" VerticalAlignment="Top" Click="updates_check_Click"/>
-                <CheckBox Content="Automatically check for updates on program start" IsChecked="{Binding UpdatesCheckOnStartUp}" Margin="10,10,0,0" />
-                <CheckBox Content="Automatically update in the background"  Margin="10,10,0,0" IsChecked="{Binding UpdateBackground}" />
-                <CheckBox Content="Automatically check for pointer updates on program start" IsChecked="{Binding GetPointerUpdates}" Margin="10,10,0,0" />
-                <CheckBox Content="Get Pre-release updates" IsChecked="{Binding GetDevReleases}" Margin="10,10,0,0" />
-                <TextBlock Margin="5,5,0,0">If you are on a pre-release build, you will get the pre-release updates even if you disable this.</TextBlock>
-            </StackPanel>
-        </TabItem>
         <TabItem Header="About">
             <Grid>
                 <Label Content="Aurora" HorizontalAlignment="Left" Margin="143,10,0,0" VerticalAlignment="Top" FontWeight="Bold" FontSize="14"/>
                 <TextBlock HorizontalAlignment="Left" Margin="148,44,0,0" TextWrapping="Wrap" VerticalAlignment="Top">
-                        <Run Text="This is a public Beta version of Aurora, there will be bugs and issues."/>
+                        <Run Text="Aurora Personal: a trimmed build of Aurora RGB for a Logitech G915 X setup. Updates come from this repository, not from the official releases."/>
                         <LineBreak/>
                         <LineBreak/>
                         <Run Text="You can report problems and give suggestions by "/>
@@ -65,7 +52,7 @@
                 <Image HorizontalAlignment="Left" Margin="10,10,0,0" VerticalAlignment="Top" Source="/AuroraRgb;component/Resources/aurora_logo.png" Width="128"/>
             </Grid>
         </TabItem>
-        <TabItem Header="Debug">
+        <TabItem Header="Troubleshooting">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition/>

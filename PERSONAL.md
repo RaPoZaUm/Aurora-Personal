@@ -9,3 +9,10 @@ A trimmed copy of [Aurora RGB](https://github.com/Aurora-RGB/Aurora) (MIT licens
 - **Fix: keyboard after unlocking.** Upstream shut the Logitech keyboard down on lock but then skipped reconnecting on unlock, because it checked "is it connected?" right after disconnecting it. The unlock handler now reconnects it about 4 seconds after unlocking.
 - **Kept as-is:** every game/app profile, hardware sensors, audio visualizer, media info, Razer Chroma and iCUE game-lighting emulation, Logitech Lightsync.
 - **Build:** `.github/workflows/personal-build.yml` builds on GitHub's Windows machines and publishes the installer under Releases.
+
+## Interface redesign (ui-refresh branch)
+
+Interface work happens on the `ui-refresh` branch. Its builds are numbered 385.x and published as GitHub pre-releases, so the stable 384.x builds from `main` stay untouched until the redesign is merged.
+
+- **Step 1, cleanup:** Settings opens on General; tabs renamed (Devices, Layouts & Game Integrations, Modules & Sensors, Key Mapping, Troubleshooting); the Updates tab is gone (the updater is disabled); headset and mousepad options are hidden; the LightFX patch is folded into a collapsed "Older games" section. Hidden options keep their saved values.
+
