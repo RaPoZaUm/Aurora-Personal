@@ -278,7 +278,7 @@ public partial class Control_ProfilesStack
         }, DispatcherPriority.Loaded);
     }
 
-    private FrameworkElement CreateApplication(string focusedKey, Application application, LightingStateManager lightingStateManager)
+    private Control_ProfileImage CreateApplication(string focusedKey, Application application, LightingStateManager lightingStateManager)
     {
         var ctrl = new Control_ProfileImage(application, this, lightingStateManager);
         ctrl.ProfileRemoved += (_, e) =>
