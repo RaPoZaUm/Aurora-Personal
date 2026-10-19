@@ -14,7 +14,9 @@
 
     <TabControl Margin="0,7,0,0" DataContext="{x:Static auroraRgb:Global.Configuration}">
         <TabItem Header="General">
-            <controls:Control_SettingsGeneral />
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                <controls:Control_SettingsGeneral />
+            </ScrollViewer>
         </TabItem>
         <TabItem Name="DeviceManagerTab" Header="Devices" />
         <TabItem x:Name="DevicesAndWrappersTab" Header="Layouts &amp; Game Integrations" />
