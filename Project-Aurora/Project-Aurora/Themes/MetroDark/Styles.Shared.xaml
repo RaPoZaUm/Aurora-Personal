@@ -21,14 +21,15 @@
     <!--  TabControl Brushes -->
     <SolidColorBrush x:Key="TabControlBackgroundBrush" Color="{StaticResource Color_018}" />
     <SolidColorBrush x:Key="TabControlBorderBrush" Color="{StaticResource Color_004}" />
-    <SolidColorBrush x:Key="TabItemBackgroundBrush" Color="{StaticResource Color_024}" />
-    <SolidColorBrush x:Key="TabItemBorderBrush" Color="{StaticResource Color_004}" />
+    <!-- Aurora Personal: quiet tabs (were solid accent blue) -->
+    <SolidColorBrush x:Key="TabItemBackgroundBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="TabItemBorderBrush" Color="Transparent" />
     <SolidColorBrush x:Key="TabItemHoverBackgroundBrush" Color="{StaticResource Color_006}" />
-    <SolidColorBrush x:Key="TabItemSelectedBackgroundBrush" Color="{StaticResource Color_018}" />
-    <SolidColorBrush x:Key="TabItemSelectedBorderBrush" Color="{StaticResource Color_004}" />
+    <SolidColorBrush x:Key="TabItemSelectedBackgroundBrush" Color="#333A96DD" />
+    <SolidColorBrush x:Key="TabItemSelectedBorderBrush" Color="{StaticResource Color_024}" />
     <SolidColorBrush x:Key="TabItemFocusedBorderBrush" Color="{StaticResource Color_024}" />
-    <SolidColorBrush x:Key="TabItemTexForegroundBrush" Color="{StaticResource Color_001}" Opacity="0.7" />
-    <SolidColorBrush x:Key="TabItemTexSelectedForegroundBrush" Color="{StaticResource Color_024}" />
+    <SolidColorBrush x:Key="TabItemTexForegroundBrush" Color="{StaticResource Color_001}" Opacity="0.75" />
+    <SolidColorBrush x:Key="TabItemTexSelectedForegroundBrush" Color="{StaticResource Color_001}" />
 
     <!-- Scrollbar/ScrollViewer Brushes -->
     <SolidColorBrush x:Key="HScrollbarThumbBackgroundBrush" Color="{StaticResource Color_005}" />
