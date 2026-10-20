@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Loaded="OnLoaded"
         Unloaded="OnUnloaded"
-        MinHeight="350" MinWidth="800">
-    <Grid Background="#AA111111">
+        MinHeight="350" MinWidth="760">
+    <Grid Margin="12,10,12,10">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width = "*"/>
             <ColumnDefinition Width = "5"/>
@@ -12,8 +12,10 @@
         </Grid.ColumnDefinitions>
         <DockPanel
             Grid.Column="0">
-            <TextBlock DockPanel.Dock="Top">You can only remap (RGB.NET) devices</TextBlock>
-            <Button Content="Reload Devices" DockPanel.Dock="Top" Click="ReloadButton_Click" />
+            <TextBlock DockPanel.Dock="Top" Text="Key mapping" FontSize="14" FontWeight="SemiBold" />
+            <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" FontSize="11" Opacity="0.65" Margin="0,4,0,8"
+                       Text="Choose which key each light on a device follows. Only needed if a key shows the wrong colour. Pick a device to edit it." />
+            <Button Content="Reload devices" DockPanel.Dock="Top" HorizontalAlignment="Left" Padding="10,3" Click="ReloadButton_Click" />
             <Separator DockPanel.Dock="Top" Height="10"/>
             <ScrollViewer PanningMode="VerticalOnly">
                 <DockPanel
@@ -35,13 +37,13 @@
                     VerticalAlignment="Stretch"
                     Height="auto">
                     <StackPanel Orientation="Vertical">
-                        <CheckBox Name="DeviceEnabledChckBox">Enabled</CheckBox>
+                        <CheckBox Name="DeviceEnabledChckBox" Content="Use custom mapping for this device" />
                         <StackPanel Orientation="Horizontal" > 
-                            <Button Margin="8 4" Name="SetAllNoneBtn" Content="Set All None" DockPanel.Dock="Top" Click="SetAllNone_Click" ToolTip="Set all of the lights to NONE"/>
-                            <Button Margin="8 4" Name="SetAllLogoBtn" Content="Set All Logo" DockPanel.Dock="Top" Click="SetAllLogo_Click" ToolTip="Set all of the lights to PERIPHERAL_LOGO"/>
+                            <Button Margin="8 4" Name="SetAllNoneBtn" Content="Clear all" DockPanel.Dock="Top" Click="SetAllNone_Click" ToolTip="Unmap every light on this device"/>
+                            <Button Margin="8 4" Name="SetAllLogoBtn" Content="Map all to logo" DockPanel.Dock="Top" Click="SetAllLogo_Click" ToolTip="Map every light on this device to the logo key"/>
                         </StackPanel>
                         <Separator DockPanel.Dock="Top" Height="10"/>
-                        <TextBlock Name="NotRemappableTextBlock" Visibility="Collapsed" Foreground="Red">This device cannot be remapped. You need to choose a correct layout.</TextBlock>
+                        <TextBlock Name="NotRemappableTextBlock" Visibility="Collapsed" Foreground="#FFFF9A6B" TextWrapping="Wrap">This device can't be remapped. Choose the right layout first (Settings → Layouts &amp; Game Integrations).</TextBlock>
                         <StackPanel Orientation="Vertical" Name="RemappableDeviceKeys">
                         </StackPanel>
                     </StackPanel>

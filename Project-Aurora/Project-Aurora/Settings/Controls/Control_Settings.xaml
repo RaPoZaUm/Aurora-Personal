@@ -22,50 +22,54 @@
         <TabItem Name="RemapDevicesTab" Header="Key Mapping" />
         <TabItem Name="AdvancedTab" Header="Advanced" />
         <TabItem Header="About">
-            <Grid>
-                <Label Content="Aurora" HorizontalAlignment="Left" Margin="143,10,0,0" VerticalAlignment="Top" FontWeight="Bold" FontSize="14"/>
-                <TextBlock HorizontalAlignment="Left" Margin="148,44,0,0" TextWrapping="Wrap" VerticalAlignment="Top">
-                        <Run Text="Aurora Personal: a trimmed build of Aurora RGB for a Logitech G915 X setup. Updates come from this repository, not from the official releases."/>
-                        <LineBreak/>
-                        <LineBreak/>
-                        <Run Text="You can report problems and give suggestions by "/>
-                        <Hyperlink x:Name="LnkIssues" NavigateUri="https://github.com/Aurora-RGB/Aurora/issues/" RequestNavigate="Hyperlink_RequestNavigate"><Run Text="making an issue."/></Hyperlink>
-                        <LineBreak/>
-                        <LineBreak/>
-                        <Run Text="The source code for this project is available on "/>
-                        <Hyperlink x:Name="LnkRepository" NavigateUri="https://github.com/Aurora-RGB/Aurora/" RequestNavigate="Hyperlink_RequestNavigate"><Run Text="Github"/></Hyperlink>
-                        <LineBreak/>
-                        <LineBreak/>
-                        <Run Text="Game logos and other images are owned by their respective owners."/>
-                        <LineBreak/>
-                        <LineBreak/>
-                        <Run Text="Some icons are used with the free license from "/><Hyperlink NavigateUri="https://icons8.com" RequestNavigate="Hyperlink_RequestNavigate"><Run Text="Icons8"/></Hyperlink>
-                        <LineBreak/>
-                        <LineBreak/>
-                        <Hyperlink NavigateUri="https://discord.gg/YAuBmg9" RequestNavigate="Hyperlink_RequestNavigate"><Run Text="Aurora's Discord Server"/></Hyperlink>
-                        <LineBreak/>
-                        <LineBreak/>
-                        <Run Text="Made by all the"/>
-                        <Hyperlink x:Name="LnkContributors" NavigateUri="https://github.com/Aurora-RGB/Aurora#contributors-" RequestNavigate="Hyperlink_RequestNavigate"><Run Text="contributors"/></Hyperlink>
-                </TextBlock>
-                <Label x:Name="lblVersion" Content="VERSION PLACEHOLDER" HorizontalAlignment="Left" Margin="198,12,0,0" VerticalAlignment="Top"/>
-                <Image HorizontalAlignment="Left" Margin="10,10,0,0" VerticalAlignment="Top" Source="/AuroraRgb;component/Resources/aurora_logo.png" Width="128"/>
-
-                <!-- Personal build: official releases are reviewed and merged by hand, not installed -->
-                <Border VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="10" Padding="12"
-                        Background="#33000000" CornerRadius="8" MaxWidth="560">
-                    <StackPanel>
-                        <TextBlock Text="Official Aurora releases" FontWeight="SemiBold" />
-                        <TextBlock x:Name="UpstreamStatusText" TextWrapping="Wrap" Margin="0,4,0,8" Foreground="#CCFFFFFF" />
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="Check now" Padding="10,3" Click="UpstreamCheck_Click" />
-                            <Button Content="Open release notes" Padding="10,3" Margin="8,0,0,0" Click="UpstreamOpen_Click" />
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="12,12,12,12" MaxWidth="760" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="/AuroraRgb;component/Resources/aurora_logo.png" Width="72" VerticalAlignment="Top" />
+                        <StackPanel Margin="14,4,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Aurora Personal" FontSize="20" FontWeight="SemiBold" />
+                            <Label x:Name="lblVersion" Content="VERSION PLACEHOLDER" Padding="0" Opacity="0.7" />
                         </StackPanel>
-                        <CheckBox Margin="0,8,0,0" IsChecked="{Binding CheckUpstreamReleases}"
-                                  Content="Check once a day and tell me when there's a new official release" />
                     </StackPanel>
-                </Border>
-            </Grid>
+
+                    <TextBlock TextWrapping="Wrap" Margin="0,16,0,0">
+                        <Run Text="A trimmed build of Aurora RGB for a Logitech G915 X setup. Updates come from this repository, not from the official releases."/>
+                    </TextBlock>
+
+                    <!-- Personal build: official releases are reviewed and merged by hand, not installed -->
+                    <Border Margin="0,16,0,0" Padding="12" Background="#33000000" CornerRadius="8">
+                        <StackPanel>
+                            <TextBlock Text="Official Aurora releases" FontWeight="SemiBold" />
+                            <TextBlock x:Name="UpstreamStatusText" TextWrapping="Wrap" Margin="0,4,0,8" Opacity="0.85" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Check now" Padding="10,3" Click="UpstreamCheck_Click" />
+                                <Button Content="Open release notes" Padding="10,3" Margin="8,0,0,0" Click="UpstreamOpen_Click" />
+                            </StackPanel>
+                            <CheckBox Margin="0,8,0,0" IsChecked="{Binding CheckUpstreamReleases}"
+                                      Content="Check once a day and tell me when there's a new official release" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="Links" FontWeight="SemiBold" Margin="0,16,0,6" />
+                    <TextBlock>
+                        <Hyperlink x:Name="LnkRepository" NavigateUri="https://github.com/Aurora-RGB/Aurora/" RequestNavigate="Hyperlink_RequestNavigate"><Run Text="This build's repository"/></Hyperlink>
+                    </TextBlock>
+                    <TextBlock Margin="0,4,0,0">
+                        <Hyperlink x:Name="LnkIssues" NavigateUri="https://github.com/Aurora-RGB/Aurora/issues/" RequestNavigate="Hyperlink_RequestNavigate"><Run Text="Issues"/></Hyperlink>
+                    </TextBlock>
+                    <TextBlock Margin="0,4,0,0">
+                        <Hyperlink NavigateUri="https://github.com/Aurora-RGB/Aurora" RequestNavigate="Hyperlink_RequestNavigate"><Run Text="Official Aurora project"/></Hyperlink>
+                        <Run Text=" · made by all its " /><Hyperlink x:Name="LnkContributors" NavigateUri="https://github.com/Aurora-RGB/Aurora#contributors-" RequestNavigate="Hyperlink_RequestNavigate"><Run Text="contributors"/></Hyperlink>
+                    </TextBlock>
+                    <TextBlock Margin="0,4,0,0">
+                        <Hyperlink NavigateUri="https://discord.gg/YAuBmg9" RequestNavigate="Hyperlink_RequestNavigate"><Run Text="Aurora's Discord server"/></Hyperlink>
+                    </TextBlock>
+
+                    <TextBlock TextWrapping="Wrap" FontSize="11" Opacity="0.6" Margin="0,16,0,0">
+                        <Run Text="Game logos and other images are owned by their respective owners. Some icons are used with the free license from "/><Hyperlink NavigateUri="https://icons8.com" RequestNavigate="Hyperlink_RequestNavigate"><Run Text="Icons8"/></Hyperlink><Run Text="."/>
+                    </TextBlock>
+                </StackPanel>
+            </ScrollViewer>
         </TabItem>
         <TabItem Header="Troubleshooting">
             <Grid>
@@ -77,9 +81,9 @@
 
                 <StackPanel Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Top" >
                     <Button 
-                            Content="Show Bitmap Window" 
+                            Content="Show lighting preview window" 
                             Click="btnShowBitmapWindow_Click"
-                            Margin="0,50,0,0"
+                            Margin="0,24,0,0"
                             Width="150"
                             Height="30"
                         />
@@ -98,9 +102,9 @@
 
                 <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Top">
                     <Button 
-                            Content="Show GSI HTTP requests"
+                            Content="Show game data requests"
                             Click="btnShowGSILog_Click" 
-                            Margin="0,50,0,0"
+                            Margin="0,24,0,0"
                             Width="150"
                             Height="30"
                         />
@@ -119,9 +123,9 @@
 
                 <StackPanel Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Top">
                     <Button 
-                            Content="Show Logs Folder" 
+                            Content="Open logs folder" 
                             Click="btnShowLogsFolder_Click"
-                            Margin="0,50,0,0"
+                            Margin="0,24,0,0"
                             Width="150"
                             Height="30"
                         />
@@ -129,7 +133,7 @@
                             Margin="0,10,0,0"
                             Width="150"
                             Height="30"
-                            Content="Dump hardware sensors" Click="btnDumpSensors_Click"
+                            Content="Save sensor report to logs" Click="btnDumpSensors_Click"
                         />
                     <TextBlock
                         Margin="0,10,0,0"

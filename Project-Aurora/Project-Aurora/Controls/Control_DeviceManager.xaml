@@ -7,7 +7,7 @@
     xmlns:auroraRgb="clr-namespace:AuroraRgb"
     Loaded="Control_DeviceManager_Loaded"
     mc:Ignorable="d">
-    <Grid>
+    <Grid Margin="12,10,12,10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition/>
@@ -20,17 +20,17 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="Available Devices" VerticalAlignment="Top" Margin="2" />
+            <TextBlock Grid.Column="0" Text="Connected devices" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="2,0,12,0" />
             <Button Grid.Column="2" Content="Calibrate Devices" VerticalAlignment="Top" Click="btnCalibrate_Click" Margin="2" Padding="10,3"/>
             <Button Grid.Column="3" Content="Restart devices" VerticalAlignment="Top" Click="btnRestartAll_Click" Margin="2" Padding="10,3"
                     ToolTip="Reconnect all devices (same as the ↻ button at the bottom of the sidebar)"/>
         </Grid>
-        <TextBlock Name="NoDevManTextBlock" Grid.Row="1">
-            Device Manager isn't up.
+        <TextBlock Name="NoDevManTextBlock" Grid.Row="1" Margin="2,10,0,0" TextWrapping="Wrap" Opacity="0.75">
+            The device connection isn't running.
             <LineBreak/>
-            Process might have been killed or desktop profile isn't active.
+            Click "Restart devices" above, or the ↻ button at the bottom of the sidebar.
         </TextBlock>
-        <ScrollViewer Grid.Row="1" PanningMode="VerticalOnly">
+        <ScrollViewer Grid.Row="1" PanningMode="VerticalOnly" Margin="0,8,0,0">
             <StackPanel Orientation="Vertical" Name="LstDevices" />
         </ScrollViewer>
         <CheckBox Grid.Row="2" Margin="2,8,2,2" DataContext="{x:Static auroraRgb:Global.Configuration}"

@@ -35,7 +35,7 @@ public partial class Control_Settings
         var o = FileVersionInfo.GetVersionInfo(Assembly.GetExecutingAssembly().Location).CompanyName ?? "Aurora-RGB";
         var r = FileVersionInfo.GetVersionInfo(Assembly.GetExecutingAssembly().Location).ProductName ?? "Aurora";
 
-        lblVersion.Content = (v[0].ToString().Length > 0 ? "" : "beta ") + $"{v} {o}/{r}";
+        lblVersion.Content = $"Version {v} · {o}/{r}";
         LnkIssues.NavigateUri = new Uri($"https://github.com/{o}/{r}/issues/");
         LnkRepository.NavigateUri = new Uri($"https://github.com/{o}/{r}");
         LnkContributors.NavigateUri = new Uri($"https://github.com/{o}/{r}#contributors-");

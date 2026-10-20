@@ -8,27 +8,16 @@
              mc:Ignorable="d"
              d:DesignHeight="300" d:DesignWidth="700"
              d:DataContext="{d:DesignInstance controls:Control_AdvancedSettings}">
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="300" />
-            <ColumnDefinition Width="300" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-    
-        <StackPanel Margin="8, 8, 8, 8">
-            <TextBlock><Bold>GSI Web Interface Adapters*</Bold></TextBlock>
-            <TextBlock>Select which interfaces to expose Aurora's endpoints</TextBlock>
-            <ListBox ItemsSource="{Binding AvailableInterfaces}" Height="300" >
-                <ListBox.ItemTemplate>
-                    <HierarchicalDataTemplate>
-                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}"/>
-                    </HierarchicalDataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-        </StackPanel>
-        <StackPanel Grid.Column="1" Margin="8, 8, 8, 8">
-            <TextBlock><Bold>Thread Affinities</Bold></TextBlock>
-            <TextBlock>*Coming Soon*</TextBlock>
-        </StackPanel>
-    </Grid>
+    <StackPanel Margin="12,10,12,12" MaxWidth="760" HorizontalAlignment="Left">
+        <TextBlock Text="Game integration network adapters" FontSize="14" FontWeight="SemiBold" />
+        <TextBlock TextWrapping="Wrap" FontSize="11" Opacity="0.65" Margin="0,4,0,8"
+                   Text="Games send their live data (health, ammo, events) to Aurora over these network interfaces. Leave them as they are unless a game integration stops working. Changes take effect after Aurora restarts." />
+        <ListBox ItemsSource="{Binding AvailableInterfaces}" MaxHeight="300" Width="360" HorizontalAlignment="Left">
+            <ListBox.ItemTemplate>
+                <HierarchicalDataTemplate>
+                    <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}"/>
+                </HierarchicalDataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </StackPanel>
 </UserControl>
