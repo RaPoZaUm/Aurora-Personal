@@ -11,9 +11,9 @@ A trimmed copy of [Aurora RGB](https://github.com/Aurora-RGB/Aurora) (MIT licens
 - **Build:** `.github/workflows/personal-build.yml` builds on GitHub's Windows machines and publishes the installer under Releases.
 - **Restart devices:** the ↻ button at the bottom of the sidebar (also the tray menu and Settings → Devices) reconnects the keyboard. "Restart devices automatically a few seconds after unlocking Windows" (Settings → Devices, on by default) does it 5 seconds after every unlock. It is the only reconnect after unlocking: logs showed that re-initialising Logitech's SDK inside the running device process finds the keyboard but doesn't reliably bring the lighting back, while a fresh process does.
 
-## Interface redesign (ui-refresh branch)
+## Interface redesign
 
-Interface work happens on the `ui-refresh` branch. Its builds are numbered 385.x and published as GitHub pre-releases, so the stable 384.x builds from `main` stay untouched until the redesign is merged.
+Built on the `ui-refresh` and `ui-theme` branches (test builds 385.x and 386.x) and merged into `main` on 2026-10-21. The branches are kept for reference; only `main` builds now.
 
 - **Step 1, cleanup:** Settings opens on General; tabs renamed (Devices, Layouts & Game Integrations, Modules & Sensors, Key Mapping, Troubleshooting); the Updates tab is gone (the updater is disabled); headset and mousepad options are hidden; the LightFX patch is folded into a collapsed "Older games" section. Hidden options keep their saved values.
 - **Step 2, profiles sidebar:** the sidebar shows names next to icons, has a search box (Esc clears) and three sections: Pinned, Apps & integrations, and a collapsed Other games group. Right-click a profile and choose "Pin to top" to move it into Pinned. On first run the pinned list is seeded with your own custom profiles plus Dota 2 and Dishonored. The « button collapses the sidebar to icons only. The green bar marks the profile lighting the keyboard right now and refreshes every second.
@@ -22,8 +22,6 @@ Interface work happens on the `ui-refresh` branch. Its builds are numbered 385.x
 - **Edit bar:** the edit-mode actions are a single row of icon buttons (hide, unhide, turn off, turn on, delete) with tooltips.
 - **Middle column:** sections open and close with a short (0.2 s) animation, the open section's header is blue, and Overview shows a summary of the selected profile (status, whether it is lighting the keyboard now, what starts it, lighting profile, layer counts).
 
-## Windows 11 look (ui-theme branch)
-
-Built on top of `ui-refresh` as 386.x preview pre-releases.
+## Windows 11 look
 
 - **Step 4a, groundwork:** the control palette (`Themes/MetroDark/Theme.Colors.xaml`) is retuned to Windows 11 dark greys with the Windows-blue accent and brighter text; buttons, combo boxes and text boxes have 4 px rounded corners. Panels use shared colours from `Themes/Fluent/Fluent.Tokens.xaml` (cards with a thin outline, softer header strips, Segoe UI Variable font) instead of hard-coded blacks. The dark-red window base is gone, and the keyboard-colour tint behind the window is much fainter.

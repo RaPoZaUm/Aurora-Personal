@@ -5,7 +5,7 @@ name: Personal build
 
 on:
   push:
-    branches: [ main, ui-refresh, ui-theme ]
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:
@@ -15,8 +15,7 @@ env:
   Configuration: Release
   Solution_Name: Project-Aurora/Project-Aurora.sln
   # Based on upstream Aurora v384; the run number counts personal builds.
-  # main = stable 384.x; the ui-refresh redesign branch = test 385.x pre-releases.
-  BuildVersion: ${{ github.ref_name == 'ui-theme' && '386' || github.ref_name == 'ui-refresh' && '385' || '384' }}.${{ github.run_number }}
+  BuildVersion: 384.${{ github.run_number }}
 
 jobs:
   build:
@@ -55,10 +54,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.BuildVersion }}
-          name: Aurora Personal v${{ env.BuildVersion }}${{ github.ref_name == 'ui-theme' && ' (theme preview)' || github.ref_name == 'ui-refresh' && ' (redesign test)' || '' }}
+          name: Aurora Personal v${{ env.BuildVersion }}
           target_commitish: ${{ github.sha }}
-          body: ${{ github.ref_name == 'ui-theme' && 'PREVIEW of the Windows 11 look (ui-theme branch). Not ready to use day to day; the redesign test builds are 385.x and stable builds are 384.x.' || github.ref_name == 'ui-refresh' && 'TEST build of the interface redesign (ui-refresh branch). Stable builds are 384.x.' || 'Trimmed personal build of Aurora (Logitech only, auto-updates disabled).' }}
-          prerelease: ${{ github.ref_name != 'main' }}
+          body: Trimmed personal build of Aurora (Logitech only, auto-updates disabled), with the redesigned interface.
           files: |
             Aurora-setup-v${{ env.BuildVersion }}.exe
             Aurora-v${{ env.BuildVersion }}.zip
