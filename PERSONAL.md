@@ -9,7 +9,9 @@ A trimmed copy of [Aurora RGB](https://github.com/Aurora-RGB/Aurora) (MIT licens
 - **Fix: keyboard after unlocking.** Upstream shut the Logitech keyboard down on lock but then skipped reconnecting on unlock, because it checked "is it connected?" right after disconnecting it. The unlock handler now reconnects it about 4 seconds after unlocking.
 - **Kept as-is:** every game/app profile, hardware sensors, audio visualizer, media info, Razer Chroma and iCUE game-lighting emulation, Logitech Lightsync.
 - **Build:** `.github/workflows/personal-build.yml` builds on GitHub's Windows machines and publishes the installer under Releases.
-- **Restart devices:** the ↻ button at the bottom of the sidebar (also the tray menu and Settings → Devices) reconnects the keyboard. "Restart devices automatically a few seconds after unlocking Windows" (Settings → Devices, on by default) does it 5 seconds after every unlock. It is the only reconnect after unlocking: logs showed that re-initialising Logitech's SDK inside the running device process finds the keyboard but doesn't reliably bring the lighting back, while a fresh process does.
+- **Restart devices:** the ↻ button at the bottom of the sidebar (also the tray menu and Settings → Devices) reconnects the keyboard.
+- **After unlocking:** "Restart Aurora automatically a few seconds after unlocking Windows" (Settings → Devices, on by default) fully restarts Aurora and its device process 5 seconds after every unlock. Restarting only the device process sometimes left the keyboard connected but black (logs from 2026-10-22); a full restart always brought it back.
+- **Colour watchdog:** the device process checks that colours keep arriving from Aurora (about 30 per second, even when nothing changes). If the keyboard is connected and Windows is unlocked but no colours arrive for 20 seconds, it logs `[Colour check] ... lighting is stuck` and asks Aurora to restart fully, at most once every 15 minutes (time kept in `%AppData%\Aurora\watchdog-last-restart.txt`). Each time the keyboard connects it also logs how many colour frames arrived in the first 15 seconds.
 
 ## Interface redesign
 

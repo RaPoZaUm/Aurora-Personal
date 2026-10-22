@@ -35,7 +35,7 @@
         </ScrollViewer>
         <CheckBox Grid.Row="2" Margin="2,8,2,2" DataContext="{x:Static auroraRgb:Global.Configuration}"
                   IsChecked="{Binding RestartDevicesAfterUnlock}"
-                  Content="Restart devices automatically a few seconds after unlocking Windows"
+                  Content="Restart Aurora automatically a few seconds after unlocking Windows"
                   ToolTip="Brings the keyboard lighting back after Win+L, if it doesn't come back on its own" />
     </Grid>
 </UserControl>

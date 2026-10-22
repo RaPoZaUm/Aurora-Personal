@@ -135,8 +135,11 @@ public sealed class AuroraApp : IDisposable
         {
             // Give Windows and G HUB a moment to settle after unlocking.
             await Task.Delay(TimeSpan.FromSeconds(5));
-            Global.logger.Information("Session unlocked, restarting devices (a fresh device process reliably reconnects the Logitech SDK)");
-            await ControlInterface.RestartDevices();
+            // A fresh device process alone sometimes leaves the keyboard black (logs from 2026-10-22);
+            // a full Aurora restart has always brought it back, like the old scheduled task did.
+            Global.logger.Information("Session unlocked, restarting Aurora and its devices to bring the Logitech lighting back");
+            await ControlInterface.ShutdownDevices();
+            ControlInterface.RestartAurora();
         }
         catch (Exception exc)
         {

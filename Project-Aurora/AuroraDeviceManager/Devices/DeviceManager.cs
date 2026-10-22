@@ -25,6 +25,12 @@ public sealed class DeviceManager : IDisposable
     private IEnumerable<DeviceContainer> InitializedDeviceContainers =>
         DeviceContainers.Where(d => d.Device.IsInitialized);
 
+    // Personal build: used by ColourWatchdog.
+    public bool AnyDeviceInitialized => InitializedDeviceContainers.Any();
+
+    // Personal build: ask Aurora to shut the devices down and restart itself (same as tray "restart all").
+    public Task RequestAuroraRestart() => SendCommand("restartAll");
+
     public DeviceManager()
     {
         const string devicesPath = "Devices";
