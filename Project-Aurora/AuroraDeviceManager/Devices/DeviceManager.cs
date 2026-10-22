@@ -25,8 +25,9 @@ public sealed class DeviceManager : IDisposable
     private IEnumerable<DeviceContainer> InitializedDeviceContainers =>
         DeviceContainers.Where(d => d.Device.IsInitialized);
 
-    // Personal build: used by ColourWatchdog.
-    public bool AnyDeviceInitialized => InitializedDeviceContainers.Any();
+    // Personal build: devices UpdateWatchdog checks for the "connected but 0 ms" state.
+    public IEnumerable<DefaultDevice> ConnectedDevices =>
+        InitializedDeviceContainers.Select(dc => dc.Device).OfType<DefaultDevice>();
 
     // Personal build: ask Aurora to shut the devices down and restart itself (same as tray "restart all").
     public Task RequestAuroraRestart() => SendCommand("restartAll");

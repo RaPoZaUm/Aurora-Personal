@@ -22,8 +22,8 @@ var measurer = new PerformanceMeasurer();
 Global.Logger.Information("Loading AuroraDeviceManager");
 var deviceManager = new DeviceManager();
 measurer.Measure("new DeviceManager()");
-// Personal build: notices when the keyboard is connected but colours stop arriving.
-var colourWatchdog = new ColourWatchdog(deviceManager);
+// Personal build: restarts Aurora if a connected keyboard stops getting updates (shows 0 ms).
+var updateWatchdog = new UpdateWatchdog(deviceManager);
 
 //Load config
 Global.Logger.Information("Loading Configuration");
@@ -56,7 +56,6 @@ return;
 
 void OnColorsOnUpdated(object? o, EventArgs eventArgs)
 {
-    colourWatchdog.FrameReceived();
     var index = 0;
     foreach (var color in colors)
     {
@@ -69,7 +68,7 @@ void OnColorsOnUpdated(object? o, EventArgs eventArgs)
 void Stop()
 {
     App.Closing = true;
-    colourWatchdog.Dispose();
+    updateWatchdog.Dispose();
 
     deviceManager.ShutdownDevices().Wait(5000);
     deviceManager.Dispose();

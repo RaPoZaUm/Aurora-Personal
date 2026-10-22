@@ -28,6 +28,12 @@ public abstract class DefaultDevice : IDevice, IDisposable
 
     public virtual bool IsInitialized { get; protected set; }
 
+    // Personal build: used by UpdateWatchdog to spot a connected device that receives no updates (0 ms).
+    public long InitializedAtTicks { get; private set; }
+    public long LastSuccessfulUpdateTicks { get; private set; }
+    private int _successfulUpdates;
+    public int SuccessfulUpdates => Volatile.Read(ref _successfulUpdates);
+
     private CancellationTokenSource _cancelSource = new();
 
     public async Task<bool> Initialize() {
@@ -41,6 +47,11 @@ public abstract class DefaultDevice : IDevice, IDisposable
         try
         {
             IsInitialized = await DoInitialize(_cancelSource.Token);
+            if (IsInitialized)
+            {
+                InitializedAtTicks = Environment.TickCount64;
+                Interlocked.Exchange(ref _successfulUpdates, 0);
+            }
         }
         finally
         {
@@ -95,6 +106,8 @@ public abstract class DefaultDevice : IDevice, IDisposable
         if (!updateResult.Result) return Task.FromResult(false);
         _lastUpdateTime = Watch.ElapsedMilliseconds;
         _updateTime = _updateWatch.ElapsedMilliseconds;
+        LastSuccessfulUpdateTicks = Environment.TickCount64;
+        Interlocked.Increment(ref _successfulUpdates);
         Watch.Restart();
 
         return Task.FromResult(true);
