@@ -91,6 +91,9 @@ public sealed class AuroraControlInterface(Task<IpcListener?> listener)
         }
     }
 
+    // Personal build diagnostics
+    public void StartDeviceDiagnostics(string reason) => DeviceManager?.StartDiagnostics(reason);
+
     public async Task RestartDevices()
     {
         if (DeviceManager == null)

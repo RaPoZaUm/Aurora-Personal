@@ -94,33 +94,48 @@ public sealed partial class DeviceContainer : IDisposable
 
     private async Task WorkerOnDoWork(DoWorkEventArgs doWorkEventArgs)
     {
-        using (await _actionLock.LockAsync())
+        Interlocked.Increment(ref DiagCounters.WorkerStarted);
+        Interlocked.Exchange(ref DiagCounters.WorkerInProgressSinceTicks, Environment.TickCount64);
+        try
         {
-            if (Device is { IsInitialized: false, IsDoingWork: false })
+            using (await _actionLock.LockAsync())
             {
-                UpdateSharedMemory();
-                await Device.Initialize();
-                UpdateSharedMemory();
-            }
+                if (Device is { IsInitialized: false, IsDoingWork: false })
+                {
+                    UpdateSharedMemory();
+                    await Device.Initialize();
+                    UpdateSharedMemory();
+                }
 
-            try
-            {
-                Device.UpdateDevice(_currentComp, doWorkEventArgs).Wait();
+                try
+                {
+                    Device.UpdateDevice(_currentComp, doWorkEventArgs).Wait();
+                }
+                catch (Exception e)
+                {
+                    Global.Logger.Error(e, "Device update thread error");
+                    UpdateSharedMemory();
+                }
             }
-            catch (Exception e)
-            {
-                Global.Logger.Error(e, "Device update thread error");
-                UpdateSharedMemory();
-            }
+        }
+        finally
+        {
+            Interlocked.Exchange(ref DiagCounters.WorkerInProgressSinceTicks, 0);
+            Interlocked.Increment(ref DiagCounters.WorkerFinished);
         }
     }
 
     public void UpdateDevice(Dictionary<DeviceKeys, SimpleColor> keyColors)
     {
         _currentComp.KeyColors = keyColors;
+        Interlocked.Increment(ref DiagCounters.ContainerCalls);
         if (!Device.IsDoingWork)
         {
             _worker.Trigger();
+        }
+        else
+        {
+            Interlocked.Increment(ref DiagCounters.ContainerSkippedBusy);
         }
     }
 

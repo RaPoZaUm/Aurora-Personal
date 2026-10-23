@@ -56,6 +56,7 @@ return;
 
 void OnColorsOnUpdated(object? o, EventArgs eventArgs)
 {
+    Interlocked.Increment(ref DiagCounters.FramesSignalled);
     var index = 0;
     foreach (var color in colors)
     {

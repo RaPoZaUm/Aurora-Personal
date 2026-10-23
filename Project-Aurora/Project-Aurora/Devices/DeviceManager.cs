@@ -111,6 +111,7 @@ public sealed class DeviceManager : IDisposable
             RedirectStandardInput = false,
         };
         _process = Process.Start(updaterProc);
+        StartDiagnostics("device process started");
         _process?.WaitForExitAsync().ContinueWith(DeviceManagerClosed);
     }
 
@@ -182,6 +183,67 @@ public sealed class DeviceManager : IDisposable
     {
         _detached = true;
     }
+
+    #region Personal build diagnostics
+
+    private System.Threading.Timer? _diagTimer;
+    private long _diagPrevWritten;
+    private long _diagPrevSkipped;
+    private long _diagUntilTicks;
+
+    /// <summary>Logs how many colour frames Aurora hands to the device process, every 5s for 30s.</summary>
+    public void StartDiagnostics(string reason)
+    {
+        try
+        {
+            _diagPrevWritten = Interlocked.Read(ref _sharedDeviceColor.WritesSignalled);
+            _diagPrevSkipped = Interlocked.Read(ref _sharedDeviceColor.WritesSkipped);
+            _diagUntilTicks = Environment.TickCount64 + 31_000;
+            Global.logger.Information("[Diag] Aurora: counting colour frames for 30s ({Reason})", reason);
+            _diagTimer?.Dispose();
+            _diagTimer = new System.Threading.Timer(_ => DiagnosticsTick(), null, 5000, 5000);
+        }
+        catch (Exception e)
+        {
+            Global.logger.Error(e, "[Diag] Could not start diagnostics");
+        }
+    }
+
+    private void DiagnosticsTick()
+    {
+        try
+        {
+            var written = Interlocked.Read(ref _sharedDeviceColor.WritesSignalled);
+            var skipped = Interlocked.Read(ref _sharedDeviceColor.WritesSkipped);
+            string processState;
+            try
+            {
+                processState = _process is { HasExited: false } p ? $"running (pid {p.Id})" : "not running";
+            }
+            catch (Exception)
+            {
+                processState = "unknown";
+            }
+
+            Global.logger.Information(
+                "[Diag] Aurora: last 5s wrote {Written} colour frames for the device process ({Skipped} skipped, shared memory closed); device process {State}",
+                written - _diagPrevWritten, skipped - _diagPrevSkipped, processState);
+            _diagPrevWritten = written;
+            _diagPrevSkipped = skipped;
+
+            if (Environment.TickCount64 >= _diagUntilTicks)
+            {
+                _diagTimer?.Dispose();
+                _diagTimer = null;
+            }
+        }
+        catch (Exception e)
+        {
+            Global.logger.Error(e, "[Diag] Diagnostics tick failed");
+        }
+    }
+
+    #endregion
 
     public void UpdateDevices(DeviceKeyStore keyColors)
     {

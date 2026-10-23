@@ -8,6 +8,10 @@ public sealed partial class MemorySharedArrayWrite<T> : SignaledMemoryObject whe
     private const bool CheckFileSize = false;
     public int Count { get; }
 
+    // Personal build diagnostics: frames written and signalled, and writes skipped because the memory was closed.
+    public long WritesSignalled;
+    public long WritesSkipped;
+
     private static readonly int ElementSize = Marshal.SizeOf<T>();
 
     private readonly MemoryMappedFile _mmf;
@@ -87,13 +91,18 @@ public sealed partial class MemorySharedArrayWrite<T> : SignaledMemoryObject whe
     
     public void WriteArray(in T[] array)
     {
-        if (!_accessor.CanWrite || Disposed) return;
+        if (!_accessor.CanWrite || Disposed)
+        {
+            Interlocked.Increment(ref WritesSkipped);
+            return;
+        }
 
         // Write the data at the calculated offset
         var offset = HeaderOffset();
 
         _accessor.WriteArray(offset, array, 0, array.Length);
 
+        Interlocked.Increment(ref WritesSignalled);
         SignalUpdated();
     }
 

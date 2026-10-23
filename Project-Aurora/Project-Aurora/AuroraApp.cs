@@ -129,7 +129,13 @@ public sealed class AuroraApp : IDisposable
 
     private async void OnSessionSwitch(object sender, Microsoft.Win32.SessionSwitchEventArgs e)
     {
-        if (e.Reason != Microsoft.Win32.SessionSwitchReason.SessionUnlock || !Global.Configuration.RestartDevicesAfterUnlock)
+        if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock)
+            Global.logger.Information("[Diag] Windows locked");
+        if (e.Reason != Microsoft.Win32.SessionSwitchReason.SessionUnlock)
+            return;
+        Global.logger.Information("[Diag] Windows unlocked");
+        ControlInterface.StartDeviceDiagnostics("Windows unlocked");
+        if (!Global.Configuration.RestartDevicesAfterUnlock)
             return;
         try
         {

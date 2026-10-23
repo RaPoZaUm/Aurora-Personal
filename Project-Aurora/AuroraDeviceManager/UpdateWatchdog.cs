@@ -7,13 +7,15 @@ namespace AuroraDeviceManager;
 /// Personal build: detects a keyboard that is connected but not receiving updates, the state
 /// Settings -> Devices shows as "0(0) ms" (healthy is roughly "60(0) ms": time since the last update).
 /// Seen on 2026-10-22 after an unlock; restarting only the device process did not fix it, a full
-/// Aurora restart did. So after 30 seconds without an update the watchdog asks Aurora to restart
+/// Aurora restart did. So after 10 seconds without an update the watchdog asks Aurora to restart
 /// fully, at most once per cooldown period so a deeper problem cannot cause a restart loop.
+/// Diagnostic build: also logs the DiagCounters every 5s for the first 30s of each connection.
 /// </summary>
 public sealed class UpdateWatchdog : IDisposable
 {
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan StallAfter = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan StallAfter = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan DiagnosticsFor = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan HealthReportAfter = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan RestartCooldown = TimeSpan.FromMinutes(15);
     private static readonly string StampFile = Path.Combine(Global.AppDataDirectory, "watchdog-last-restart.txt");
@@ -28,6 +30,9 @@ public sealed class UpdateWatchdog : IDisposable
 
     private volatile bool _locked;
     private long _unlockedAtTicks;
+
+    private long _diagConnectedAt;
+    private DiagCounters.Snapshot _diagPrevious;
 
     public UpdateWatchdog(DeviceManager deviceManager)
     {
@@ -75,6 +80,8 @@ public sealed class UpdateWatchdog : IDisposable
                     continue;
                 }
 
+                LogDiagnostics(device, connectedAt, now);
+
                 if (now - connectedAt >= HealthReportAfter.TotalMilliseconds &&
                     _healthReported.GetValueOrDefault(device.DeviceName) != connectedAt)
                 {
@@ -93,6 +100,8 @@ public sealed class UpdateWatchdog : IDisposable
                 _stallHandled[device.DeviceName] = connectedAt;
                 Global.Logger.Warning("[Update check] {Device} is connected but no update has reached it for {Seconds:0}s (0 ms): lighting is stuck",
                     device.DeviceName, silentFor.TotalSeconds);
+                Global.Logger.Warning("[Diag] At stall, since this process started: {Counters}; worker {Worker}",
+                    DiagCounters.Take().ToString(), DiagCounters.WorkerInProgress());
                 RequestRestart();
                 return;
             }
@@ -105,6 +114,30 @@ public sealed class UpdateWatchdog : IDisposable
         {
             Monitor.Exit(_checkLock);
         }
+    }
+
+    private void LogDiagnostics(DefaultDevice device, long connectedAt, long now)
+    {
+        if (_diagConnectedAt != connectedAt)
+        {
+            // New connection: counters are cumulative since this process started, which is ~1s before connecting.
+            _diagConnectedAt = connectedAt;
+            _diagPrevious = default;
+            var unlockedAt = Volatile.Read(ref _unlockedAtTicks);
+            Global.Logger.Information("[Diag] {Device} connected {Seconds:0.0}s ago; {Unlock}",
+                device.DeviceName, (now - connectedAt) / 1000.0,
+                unlockedAt == 0 ? "no unlock seen by this process" : $"Windows unlocked {(now - unlockedAt) / 1000.0:0.0}s ago");
+        }
+
+        if (now - connectedAt > DiagnosticsFor.TotalMilliseconds + CheckEvery.TotalMilliseconds)
+        {
+            return;
+        }
+
+        var current = DiagCounters.Take();
+        Global.Logger.Information("[Diag] {Seconds:0}s after connecting, since last line: {Counters}; worker {Worker}",
+            (now - connectedAt) / 1000.0, current.Minus(_diagPrevious).ToString(), DiagCounters.WorkerInProgress());
+        _diagPrevious = current;
     }
 
     private void RequestRestart()

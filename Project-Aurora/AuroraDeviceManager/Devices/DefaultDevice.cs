@@ -98,12 +98,18 @@ public abstract class DefaultDevice : IDevice, IDisposable
     {
         if (IsDoingWork)
         {
+            Interlocked.Increment(ref DiagCounters.DeviceSkippedBusy);
             return Task.FromResult(false);
         }
         _updateWatch.Restart();
         var updateResult = UpdateDevice(colorComposition.KeyColors, e, forced);
 
-        if (!updateResult.Result) return Task.FromResult(false);
+        if (!updateResult.Result)
+        {
+            Interlocked.Increment(ref DiagCounters.DeviceNotSent);
+            return Task.FromResult(false);
+        }
+        Interlocked.Increment(ref DiagCounters.DeviceSent);
         _lastUpdateTime = Watch.ElapsedMilliseconds;
         _updateTime = _updateWatch.ElapsedMilliseconds;
         LastSuccessfulUpdateTicks = Environment.TickCount64;
