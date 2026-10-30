@@ -4,6 +4,19 @@ using Common.Utils;
 
 namespace Common.Data;
 
+/// <summary>
+/// Personal build: which side of the shared memory this object is on. Each named event is auto-reset, so
+/// Windows wakes only one waiter per signal. Upstream, every object waited on both events, so a writer also
+/// woke for its own "updated" signal and threw it away (the device process only got half the colour frames),
+/// and a reader woke for its own "request" signal. Each side now waits only on the event meant for it.
+/// </summary>
+public enum SharedMemoryRole
+{
+    Both,
+    Writer, // answers update requests; never needs to hear its own "updated" signal
+    Reader, // reacts to "updated"; never needs to hear its own "request" signal
+}
+
 public class SignaledMemoryObject : IDisposable
 {
     public event EventHandler? Updated;
@@ -14,7 +27,7 @@ public class SignaledMemoryObject : IDisposable
 
     protected bool Disposed;
 
-    protected SignaledMemoryObject(string fileName)
+    protected SignaledMemoryObject(string fileName, SharedMemoryRole role = SharedMemoryRole.Both)
     {
         var updatedHandleName = fileName + "-updated";
         var handleSecurity = GetEventWaitHandleSecurity();
@@ -30,7 +43,9 @@ public class SignaledMemoryObject : IDisposable
             EventWaitHandleAcl.TryOpenExisting(requestedHandleName, rights, out var requestedHandle) ?
                 requestedHandle : EventWaitHandleAcl.Create(false, EventResetMode.AutoReset, requestedHandleName, out _, handleSecurity);
         
-        MemorySharedEventThread.AddObject(this);
+        MemorySharedEventThread.AddObject(this,
+            listenForUpdates: role != SharedMemoryRole.Writer,
+            listenForRequests: role != SharedMemoryRole.Reader);
     }
 
     private static EventWaitHandleSecurity GetEventWaitHandleSecurity()

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Threading;
 using AuroraRgb.Modules;
 using AuroraRgb.Settings;
+using AuroraRgb.Utils;
 using Serilog.Core;
 using Constants = Common.Constants;
 using MessageBox = System.Windows.MessageBox;
@@ -185,7 +186,16 @@ public partial class App
         {
             return;
         }
+        IncidentLog.Write($"Fatal exception (terminating: {e.IsTerminating})", exc);
         Global.logger.Fatal(exc, "Fatal Exception caught");
+
+        // Personal build: "Invalid window handle" from the window message loop, seen when exiting a
+        // full-screen game (Cyberpunk 2077). Relaunch quietly instead of showing the crash box.
+        if (e.IsTerminating && !Closing && exc is System.ComponentModel.Win32Exception { NativeErrorCode: 1400 }
+            && RelaunchAfterCrash())
+        {
+            return;
+        }
 
         if (!e.IsTerminating || Current == null || Closing)
         {
@@ -207,6 +217,7 @@ public partial class App
             e.Handled = true;
             return;
         }
+        IncidentLog.Write("Fatal exception on the window thread", exc);
         Global.logger.Fatal(exc, "Fatal Exception caught");
 
         if (!Global.isDebug)
@@ -215,6 +226,35 @@ public partial class App
             throw exc;
 
         QuitFromError(exc);
+    }
+
+    /// <summary>
+    /// Personal build: start a new Aurora (minimized; it waits for this process to exit) and end this one.
+    /// Returns false if the new process could not be started, so the normal crash box is shown instead.
+    /// </summary>
+    private static bool RelaunchAfterCrash()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = System.IO.Path.Combine(Global.ExecutingDirectory, Global.AuroraExe),
+                Arguments = $"-restart {Environment.ProcessId} -minimized",
+                UseShellExecute = false,
+            });
+            IncidentLog.Write("Relaunched Aurora after the window-handle crash");
+            Global.logger.Information("Relaunched Aurora after the window-handle crash");
+        }
+        catch (Exception relaunchError)
+        {
+            IncidentLog.Write("Could not relaunch Aurora after the crash", relaunchError);
+            return false;
+        }
+
+        Closing = true;
+        (Global.logger as Logger)?.Dispose(); // write out the normal log before exiting
+        ForceShutdownApp(1);
+        return true;
     }
 
     private static void QuitFromError(Exception exc)

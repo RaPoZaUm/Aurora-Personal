@@ -7,7 +7,7 @@ internal static class MemorySharedEventThread
 {
     private static readonly List<HandlesAndThread> HandleThreads = [];
 
-    internal static void AddObject(SignaledMemoryObject o)
+    internal static void AddObject(SignaledMemoryObject o, bool listenForUpdates = true, bool listenForRequests = true)
     {
         lock (HandleThreads)
         {
@@ -18,7 +18,7 @@ internal static class MemorySharedEventThread
                 HandleThreads.Add(handleThread);
             }
         
-            handleThread.AddToThread(o);
+            handleThread.AddToThread(o, listenForUpdates, listenForRequests);
         }
     }
 
@@ -116,7 +116,7 @@ internal static class MemorySharedEventThread
             }
         }
 
-        internal void AddToThread(SignaledMemoryObject o)
+        internal void AddToThread(SignaledMemoryObject o, bool listenForUpdates, bool listenForRequests)
         {
             CancelToken.Cancel();
             _semaphore.Wait();
@@ -124,14 +124,21 @@ internal static class MemorySharedEventThread
 
             try
             {
-                _actions = _actions.Concat([
-                    o.OnUpdated,
-                    o.OnUpdateRequested
-                ]).ToArray();
-                _handles = _handles.Concat([
-                    o.ObjectUpdatedHandle,
-                    o.UpdateRequestedHandle
-                ]).ToArray();
+                var actions = new List<Action>();
+                var handles = new List<WaitHandle>();
+                if (listenForUpdates)
+                {
+                    actions.Add(o.OnUpdated);
+                    handles.Add(o.ObjectUpdatedHandle);
+                }
+                if (listenForRequests)
+                {
+                    actions.Add(o.OnUpdateRequested);
+                    handles.Add(o.UpdateRequestedHandle);
+                }
+
+                _actions = [.. _actions, .. actions];
+                _handles = [.. _handles, .. handles];
 
                 _thread = CreateThread();
             }

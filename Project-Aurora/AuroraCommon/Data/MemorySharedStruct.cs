@@ -19,7 +19,8 @@ public sealed class MemorySharedStruct<T> : SignaledMemoryObject where T : struc
     private readonly IntPtr _writePointer;
     private readonly IntPtr _readPointer;
 
-    public MemorySharedStruct(string fileName) : base(fileName)
+    // Personal build: opened by Aurora to read what the device process writes.
+    public MemorySharedStruct(string fileName) : base(fileName, SharedMemoryRole.Reader)
     {
         try
         {
@@ -39,7 +40,8 @@ public sealed class MemorySharedStruct<T> : SignaledMemoryObject where T : struc
         _readPointer = _readHandle.AddrOfPinnedObject();
     }
 
-    public MemorySharedStruct(string fileName, T initialData) : base(fileName)
+    // Personal build: created by the device process, which writes it and answers update requests.
+    public MemorySharedStruct(string fileName, T initialData) : base(fileName, SharedMemoryRole.Writer)
     {
         // Create a MemoryMappedFile
         _mmf = MemoryMappedFile.CreateOrOpen(fileName, ElementSize);

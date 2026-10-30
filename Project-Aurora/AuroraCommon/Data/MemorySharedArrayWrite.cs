@@ -22,7 +22,7 @@ public sealed partial class MemorySharedArrayWrite<T> : SignaledMemoryObject whe
 
     private readonly IntPtr _elementWritePointer;
 
-    public MemorySharedArrayWrite(string fileName, int size) : base(fileName)
+    public MemorySharedArrayWrite(string fileName, int size) : base(fileName, SharedMemoryRole.Writer)
     {
         Count = size;
 

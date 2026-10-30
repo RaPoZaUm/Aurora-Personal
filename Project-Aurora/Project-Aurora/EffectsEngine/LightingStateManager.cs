@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -65,6 +65,76 @@ public sealed class LightingStateManager : IDisposable
         _updateTimer = new SingleConcurrentThread("LightingStateManager", TimerUpdate, ExceptionCallback, ThreadPriority.Highest);
     }
 
+    #region Personal build: lighting-loop markers
+
+    // What the lighting loop is doing right now, so a freeze (e.g. when a game starts or exits) can be named.
+    private static volatile string _loopStep = "not started";
+    private static volatile string _loopProfile = "none";
+    private static long _loopStepSinceTicks;
+    private static long _lastLoopCompletedTicks;
+    private static long _loopStallReportedAt;
+    private static System.Threading.Timer? _loopMonitor;
+    private static volatile bool _loopMonitorStopped;
+    private static readonly TimeSpan LoopStallAfter = TimeSpan.FromSeconds(3);
+
+    private static void Mark(string step)
+    {
+        _loopStep = step;
+        Interlocked.Exchange(ref _loopStepSinceTicks, Environment.TickCount64);
+    }
+
+    private static void StartLoopMonitor()
+    {
+        if (_loopMonitorStopped) return;
+        _loopMonitor ??= new System.Threading.Timer(_ => CheckLoop(), null, 1000, 1000);
+    }
+
+    private static void CheckLoop()
+    {
+        try
+        {
+            var lastCompleted = Interlocked.Read(ref _lastLoopCompletedTicks);
+            if (lastCompleted == 0)
+            {
+                return; // loop hasn't run yet
+            }
+
+            var now = Environment.TickCount64;
+            var silentFor = TimeSpan.FromMilliseconds(now - lastCompleted);
+            var reportedAt = Interlocked.Read(ref _loopStallReportedAt);
+
+            if (silentFor < LoopStallAfter)
+            {
+                if (reportedAt != 0)
+                {
+                    Interlocked.Exchange(ref _loopStallReportedAt, 0);
+                    var message = $"[Loop check] Lighting loop recovered after {(now - reportedAt) / 1000.0 + LoopStallAfter.TotalSeconds:0.0}s";
+                    Global.logger.Warning(message);
+                    IncidentLog.Write(message);
+                }
+                return;
+            }
+
+            if (reportedAt != 0)
+            {
+                return; // already reported this freeze
+            }
+
+            Interlocked.Exchange(ref _loopStallReportedAt, now);
+            var stepFor = (now - Interlocked.Read(ref _loopStepSinceTicks)) / 1000.0;
+            var stall = $"[Loop check] Lighting loop has not finished a frame for {silentFor.TotalSeconds:0.0}s: " +
+                        $"stuck at step '{_loopStep}' for {stepFor:0.0}s, profile '{_loopProfile}'";
+            Global.logger.Warning(stall);
+            IncidentLog.Write(stall);
+        }
+        catch (Exception e)
+        {
+            Global.logger.Error(e, "[Loop check] check failed");
+        }
+    }
+
+    #endregion
+
     private static void ExceptionCallback(object? sender, SingleThreadExceptionEventArgs eventArgs)
     {
         Global.logger.Error(eventArgs.Exception, "Unexpected error with LightingStateManager loop");
@@ -130,7 +200,10 @@ public sealed class LightingStateManager : IDisposable
 
     private void TimerUpdate()
     {
+        StartLoopMonitor();
+
         // pause rendering if there is a memory leak
+        Mark("waiting for pending finalizers");
         GC.WaitForPendingFinalizers();
 
         if (Debugger.IsAttached)
@@ -149,10 +222,14 @@ public sealed class LightingStateManager : IDisposable
             catch (Exception exc)
             {
                 Global.logger.Error(exc, "ProfilesManager.Update() Exception:");
+                IncidentLog.Write($"Lighting loop error at step '{_loopStep}', profile '{_loopProfile}'; showing an error box (the loop waits for it)", exc);
+                Mark("showing error box: " + exc.Message);
                 //TODO make below non-blocking
                 MessageBox.Show("Error while updating light effects: " + exc.Message);
             }
         }
+        Interlocked.Exchange(ref _lastLoopCompletedTicks, Environment.TickCount64);
+        Mark("sleeping until next frame");
         _currentTick += _watch.ElapsedMilliseconds;
         var millisecondsTimeout = Math.Max(Global.Configuration.UpdateDelay - _watch.ElapsedMilliseconds, 1);
         Thread.Sleep(TimeSpan.FromMilliseconds(millisecondsTimeout));
@@ -227,6 +304,7 @@ public sealed class LightingStateManager : IDisposable
 
     private void Update()
     {
+        Mark("pre-update handlers");
         PreUpdate?.Invoke(this, EventArgs.Empty);
         _updatedEvents.Clear();
 
@@ -238,22 +316,27 @@ public sealed class LightingStateManager : IDisposable
         if (Global.Configuration.TimeBasedDimmingEnabled &&
             Time.IsCurrentTimeBetween(dimmingStartTime, dimmingEndTime))
         {
+            Mark("time-based dimming: sending black frame");
             var blackFrame = new EffectFrame();
             Global.effengine.PushFrame(blackFrame);
             StopUnUpdatedEvents();
             return;
         }
 
+        Mark("checking the active window's process");
         UpdateProcess();
 
+        Mark("choosing profile");
         var profile = ApplicationManager.GetCurrentProfile(out var preview);
         _currentEvent = profile;
+        _loopProfile = profile.Config.Name;
 
         // If the current foreground process is excluded from Aurora, disable the lighting manager
         if (profile is Desktop && !profile.IsEnabled)
         {
             if (!_profilesDisabled)
             {
+                Mark("profile disabled: shutting devices down");
                 StopUnUpdatedEvents();
                 Global.effengine.PushFrame(_drawnFrame);
                 _deviceManager.Result.ShutdownDevices();
@@ -265,14 +348,17 @@ public sealed class LightingStateManager : IDisposable
 
         if (_profilesDisabled)
         {
+            Mark("profile re-enabled: starting devices");
             _deviceManager.Result.InitializeDevices();
             _profilesDisabled = false;
         }
 
         //Need to do another check in case Desktop is disabled or the selected preview is disabled
+        Mark("drawing profile layers");
         if (profile.IsEnabled)
             UpdateEvent(profile, _drawnFrame);
 
+        Mark("drawing overlays");
         // Overlay layers
         if (!preview || Global.Configuration.OverlaysInPreview)
         {
@@ -296,13 +382,17 @@ public sealed class LightingStateManager : IDisposable
 
             if (Global.Configuration.IdleType != IdleEffects.None)
             {
+                Mark("drawing idle effects");
                 UpdateIdleEffects(_drawnFrame);
             }
         }
 
+        Mark("sending frame to devices");
         Global.effengine.PushFrame(_drawnFrame);
 
+        Mark("stopping inactive profiles");
         StopUnUpdatedEvents();
+        Mark("post-update handlers");
         PostUpdate?.Invoke(this, EventArgs.Empty);
     }
 
@@ -381,12 +471,18 @@ public sealed class LightingStateManager : IDisposable
 
     public void Dispose()
     {
+        _loopMonitorStopped = true;
+        _loopMonitor?.Dispose(); // Personal build: a stopped loop is not a freeze
+        _loopMonitor = null;
         ApplicationManager.Dispose();
         _updateTimer.Dispose(200);
     }
 
     public async Task DisposeAsync()
     {
+        _loopMonitorStopped = true;
+        _loopMonitor?.Dispose(); // Personal build: a stopped loop is not a freeze
+        _loopMonitor = null;
         await ApplicationManager.DisposeAsync();
         _updateTimer.Dispose(200);
     }
