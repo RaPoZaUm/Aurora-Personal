@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
 using NAudio.Wave;
+using AuroraRgb.Utils;
 
 namespace AuroraRgb.Modules.AudioCapture;
 
@@ -32,7 +33,17 @@ public sealed class AudioDeviceProxy : IDisposable, IMMNotificationClient
         {
             try
             {
-                ThreadTasks.Take(cancellationToken).Invoke();
+                var task = ThreadTasks.Take(cancellationToken);
+                _busyTask = task.Method.Name;
+                Interlocked.Exchange(ref _busySinceTicks, Environment.TickCount64);
+                try
+                {
+                    task.Invoke();
+                }
+                finally
+                {
+                    Interlocked.Exchange(ref _busySinceTicks, 0);
+                }
             }
             catch (OperationCanceledException)
             {
@@ -54,7 +65,58 @@ public sealed class AudioDeviceProxy : IDisposable, IMMNotificationClient
     {
         NAudioThread.SetApartmentState(ApartmentState.MTA);
         NAudioThread.Start();
+        BusyMonitor = new Timer(_ => CheckAudioThread(), null, 1000, 1000);
     }
+
+    #region Personal build: audio thread monitor
+
+    // What the audio thread is doing, so a hang (e.g. while a device disappears) shows up in the logs.
+    private static volatile string _busyTask = "";
+    private static long _busySinceTicks;
+    private static long _busyReportedFor;
+    private static readonly Timer BusyMonitor;
+    private static readonly TimeSpan BusyReportAfter = TimeSpan.FromSeconds(2);
+
+    private static void CheckAudioThread()
+    {
+        try
+        {
+            var since = Interlocked.Read(ref _busySinceTicks);
+            var reportedFor = Interlocked.Read(ref _busyReportedFor);
+
+            if (reportedFor != 0 && since != reportedFor)
+            {
+                // the task we reported has finished
+                Interlocked.Exchange(ref _busyReportedFor, 0);
+                const string free = "[Audio check] Audio thread is free again";
+                Global.logger.Warning(free);
+                IncidentLog.Write(free);
+            }
+
+            if (since == 0 || since == reportedFor)
+            {
+                return; // idle, or this task was already reported
+            }
+
+            var busyFor = TimeSpan.FromMilliseconds(Environment.TickCount64 - since);
+            if (busyFor < BusyReportAfter)
+            {
+                return;
+            }
+
+            Interlocked.Exchange(ref _busyReportedFor, since);
+            var message = $"[Audio check] Audio thread busy for {busyFor.TotalSeconds:0.0}s on '{_busyTask}' " +
+                          $"({ThreadTasks.Count} task waiting)";
+            Global.logger.Warning(message);
+            IncidentLog.Write(message);
+        }
+        catch (Exception e)
+        {
+            Global.logger.Error(e, "[Audio check] check failed");
+        }
+    }
+
+    #endregion
 
     private static List<AudioDeviceProxy> Instances { get; } = [];
     private static readonly MMDeviceEnumerator DeviceEnumerator = new();
@@ -120,23 +182,38 @@ public sealed class AudioDeviceProxy : IDisposable, IMMNotificationClient
     public bool IsMuted { get; private set; }
     public float Volume { get; private set; }
 
+    // Personal build: the lighting loop reads this every frame. Upstream it queued a request and waited, with no
+    // time limit, for the audio thread, so a busy or stuck audio thread froze all lighting (seen on lock and when
+    // full-screen games start or exit). Now it returns the last known level and asks for a fresh one without waiting.
+    private float _lastPeak;
+    private int _peakRequestPending;
+
     public float MasterPeakValue
     {
         get
         {
-            TaskCompletionSource<float> tcs = new();
-            ThreadTasks.Add(() =>
+            if (Interlocked.CompareExchange(ref _peakRequestPending, 1, 0) == 0)
             {
-                tcs.TrySetResult(Device?.AudioMeterInformation.MasterPeakValue ?? 0);
-            });
-            try
-            {
-                return tcs.Task.Result;
+                var queued = ThreadTasks.TryAdd(ReadPeakOnThread);
+                if (!queued)
+                {
+                    Interlocked.Exchange(ref _peakRequestPending, 0);
+                }
             }
-            catch (OperationCanceledException)
-            {
-                return default;
-            }
+
+            return Volatile.Read(ref _lastPeak);
+        }
+    }
+
+    private void ReadPeakOnThread()
+    {
+        try
+        {
+            Volatile.Write(ref _lastPeak, Device?.AudioMeterInformation.MasterPeakValue ?? 0);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _peakRequestPending, 0);
         }
     }
 
