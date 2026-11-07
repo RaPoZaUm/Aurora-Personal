@@ -65,8 +65,47 @@ public sealed class AudioDeviceProxy : IDisposable, IMMNotificationClient
     {
         NAudioThread.SetApartmentState(ApartmentState.MTA);
         NAudioThread.Start();
+        PostPump.Start();
         BusyMonitor = new Timer(_ => CheckAudioThread(), null, 1000, 1000);
     }
+
+    #region Personal build: non-blocking hand-off for callbacks
+
+    // Callbacks from Windows (device added/removed/default changed) and from the capture thread (recording
+    // stopped) used to queue work with ThreadTasks.Add, which blocks while the audio thread is busy. When the
+    // audio thread was itself waiting for that capture thread to finish (disposing the old capture while
+    // switching devices), both waited forever: "Audio thread busy ... on '<SetDevice>b__0' (1 task waiting)",
+    // seen 2026-11-04 to 11-05. Callbacks now post to this unbounded queue and return at once; one pump
+    // thread forwards the work to the audio thread in order.
+    private static readonly BlockingCollection<Action> Posted = new();
+    private static readonly Thread PostPump = new(() =>
+    {
+        try
+        {
+            foreach (var action in Posted.GetConsumingEnumerable(ThreadCancelSource.Token))
+            {
+                RunOnNaudioThread(action);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // shutting down
+        }
+    })
+    {
+        Name = "NAudio post pump",
+        IsBackground = true,
+    };
+
+    private static void PostToNaudioThread(Action action)
+    {
+        if (!ThreadCancelSource.IsCancellationRequested)
+        {
+            Posted.Add(action);
+        }
+    }
+
+    #endregion
 
     #region Personal build: audio thread monitor
 
@@ -356,14 +395,16 @@ public sealed class AudioDeviceProxy : IDisposable, IMMNotificationClient
             return;
         }
 
+        // Personal build: runs on the capture thread, which the audio thread may be waiting on; never block here.
         if (audioException.Message.Equals("0x88890004") && Device?.State == DeviceState.Active)
         {
-            SetDevice(Device.ID);
+            var deviceId = Device.ID;
+            PostToNaudioThread(() => SetDeviceOnThread(deviceId));
         }
         else if (Device != null)
         {
             Global.logger.Error(audioException, "Audio proxy error");
-            RunOnNaudioThread(DisposeCurrentDeviceOnThread);
+            PostToNaudioThread(DisposeCurrentDeviceOnThread);
         }
     }
 
@@ -399,13 +440,16 @@ public sealed class AudioDeviceProxy : IDisposable, IMMNotificationClient
         switch (newState)
         {
             case DeviceState.Active:
-                RunOnNaudioThread(DisposeCurrentDeviceOnThread);
-                SetDevice(deviceId);
+                PostToNaudioThread(() =>
+                {
+                    DisposeCurrentDeviceOnThread();
+                    SetDeviceOnThread(deviceId);
+                });
                 break;
             case DeviceState.Disabled:
             case DeviceState.Unplugged:
             case DeviceState.NotPresent:
-                RunOnNaudioThread(DisposeCurrentDeviceOnThread);
+                PostToNaudioThread(DisposeCurrentDeviceOnThread);
                 break;
         }
     }
@@ -415,7 +459,7 @@ public sealed class AudioDeviceProxy : IDisposable, IMMNotificationClient
     {
         if(string.IsNullOrEmpty(pwstrDeviceId)) return;
         if (pwstrDeviceId != DeviceId) return;
-        SetDevice(pwstrDeviceId);
+        PostToNaudioThread(() => SetDeviceOnThread(pwstrDeviceId));
     }
 
     [MethodImpl(MethodImplOptions.Synchronized)]
@@ -423,7 +467,7 @@ public sealed class AudioDeviceProxy : IDisposable, IMMNotificationClient
     {
         if (Device?.ID == deviceId)
         {
-            RunOnNaudioThread(DisposeCurrentDeviceOnThread);
+            PostToNaudioThread(DisposeCurrentDeviceOnThread);
         }
     }
 
@@ -439,7 +483,7 @@ public sealed class AudioDeviceProxy : IDisposable, IMMNotificationClient
             return;
         }
 
-        SetDevice(defaultDeviceId);
+        PostToNaudioThread(() => SetDeviceOnThread(defaultDeviceId));
     }
 
     public void OnPropertyValueChanged(string pwstrDeviceId, PropertyKey key)

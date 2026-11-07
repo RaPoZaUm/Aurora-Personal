@@ -63,7 +63,8 @@ public sealed class DeviceManager : IDisposable
 
     private void AttachOrCreateProcess()
     {
-        _process = Process.GetProcessesByName(DeviceManagerProcess).FirstOrDefault();
+        // Personal build: ignore a device process that is exiting, so "Restart devices" doesn't attach to it.
+        _process = Process.GetProcessesByName(DeviceManagerProcess).FirstOrDefault(p => !HasExited(p));
         if (_process != null)
         {
             UpdateDevices();
@@ -90,11 +91,21 @@ public sealed class DeviceManager : IDisposable
             deviceContainer.Dispose();
         }
         DeviceContainers.Clear();
-        DeviceContainers.AddRange(deviceNames.Select(deviceName =>
+        foreach (var deviceName in deviceNames)
         {
-            var device = new MemorySharedDevice(deviceName);
-            return new DeviceContainer(device, this);
-        }));
+            // Personal build: a device whose shared memory is gone (its process was closing) used to crash
+            // Aurora (seen when clicking Restart devices on 2026-11-07). Skip it; the device process
+            // announces its devices again when it starts.
+            try
+            {
+                var device = new MemorySharedDevice(deviceName);
+                DeviceContainers.Add(new DeviceContainer(device, this));
+            }
+            catch (FileNotFoundException e)
+            {
+                Global.logger.Warning(e, "Skipping device {Device}: its shared memory doesn't exist (device process closing?)", deviceName);
+            }
+        }
 
         DevicesUpdated?.Invoke(this, new DevicesUpdatedEventArgs(DeviceContainers.ToImmutableList()));
     }
@@ -136,6 +147,18 @@ public sealed class DeviceManager : IDisposable
         }
     }
 
+    private static bool HasExited(Process process)
+    {
+        try
+        {
+            return process.HasExited;
+        }
+        catch (Exception)
+        {
+            return true; // can't inspect it: treat as gone
+        }
+    }
+
     public async Task ShutdownDevices()
     {
         if (_detached)
@@ -165,9 +188,20 @@ public sealed class DeviceManager : IDisposable
         {
             await process.WaitForExitAsync(processWaitTimeout.Token);
         }
-        catch (TaskCanceledException)
+        catch (OperationCanceledException)
         {
             process.Kill();
+            // Personal build: Kill() doesn't wait. Wait for the process to be gone so a following
+            // InitializeDevices starts a new one instead of attaching to the dying one.
+            using var killWaitTimeout = new CancellationTokenSource(3000);
+            try
+            {
+                await process.WaitForExitAsync(killWaitTimeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                Global.logger.Warning("Device process {Pid} did not exit 3s after being killed", process.Id);
+            }
         }
 
         DevicesUpdated?.Invoke(this, new DevicesUpdatedEventArgs([]));

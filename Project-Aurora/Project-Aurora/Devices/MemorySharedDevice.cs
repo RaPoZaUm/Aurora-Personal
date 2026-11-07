@@ -30,7 +30,17 @@ public sealed class MemorySharedDevice : IDevice
         _sharedDeviceInfo.Updated += OnSharedDeviceInfoOnUpdated;
         UpdateInformation();
 
-        _deviceVariables = new MemorySharedArrayRead<DeviceVariable>(memoryName + "-vars");
+        try
+        {
+            _deviceVariables = new MemorySharedArrayRead<DeviceVariable>(memoryName + "-vars");
+        }
+        catch
+        {
+            // Personal build: don't leave the info listener registered if the device can't be opened
+            _sharedDeviceInfo.Updated -= OnSharedDeviceInfoOnUpdated;
+            _sharedDeviceInfo.Dispose();
+            throw;
+        }
         _deviceVariables.Updated += DeviceVariablesOnUpdated;
         _deviceVariables.RequestUpdate();
         UpdateVariables();
