@@ -1,11 +1,16 @@
 name: Personal build
 
 # Builds the trimmed Aurora (Logitech only, no auto-updates) and publishes
-# the installer as a release in this private repository.
+# the installer as a release in this repository.
 
 on:
   push:
     branches: [ main ]
+    # Documentation-only changes don't need a new build.
+    paths-ignore:
+      - '**.md'
+      - 'readme/**'
+      - '.github/ISSUE_TEMPLATE/**'
   workflow_dispatch:
 
 permissions:
@@ -23,10 +28,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Install .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: 10.0.x
 
@@ -41,7 +46,7 @@ jobs:
           REPOSITORY: Aurora-Personal
 
       - name: Build the installer
-        uses: Minionguyjpro/Inno-Setup-Action@v1.2.7
+        uses: Minionguyjpro/Inno-Setup-Action@36abc9fdddc244a69f4895566fa5b2d8d5854e43 # v1.2.7
         with:
           path: Installer\installer.iss
           options: /DEXTERNAL_VERSION=${{ env.BuildVersion }}
@@ -51,7 +56,7 @@ jobs:
         run: Compress-Archive .\Build\Release\win10-x64\* Aurora-v${{ env.BuildVersion }}.zip
 
       - name: Publish release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: v${{ env.BuildVersion }}
           name: Aurora Personal v${{ env.BuildVersion }}

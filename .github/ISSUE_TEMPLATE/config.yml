@@ -1,6 +1,5 @@
-blank_issues_enabled: false
+blank_issues_enabled: true
 contact_links:
-  - name: Discord
-    url:  https://discord.gg/YAuBmg9
-    about: Please direct any questions to our Discord server. You may also ask about any issue here - you may receive a faster response on Discord than GitHub.
-    
+  - name: Official Aurora (for anything not specific to this fork)
+    url: https://github.com/Aurora-RGB/Aurora
+    about: This is an unofficial personal fork. Problems with official Aurora builds belong in the official project, not here.
